@@ -171,10 +171,6 @@ export class WorldGeneratorComponent extends BaseComponent implements OnInit{
               },
               error: error => this._notificationsService.openSnack(ESnackAlertType.ERROR, `An error has occured while recovering the current game session: ${error.message}`)
             });
-          //try get current session for character 
-          // _setOngoingOption()
-          //  gameData.sessionId = res.id
-          //  pintar opcion con 'CONTINUE'
         }
       }
       else {
@@ -384,6 +380,7 @@ export class WorldGeneratorComponent extends BaseComponent implements OnInit{
   }
 
   private _retrySession(address:string, tokenId:number, retries: number = 1){
+    this.isStartingGame.set(true);
     setTimeout(() => {
       this.isLoading.set(true);
       defer(() => this._web3Service.getPlayerSession(address, tokenId))

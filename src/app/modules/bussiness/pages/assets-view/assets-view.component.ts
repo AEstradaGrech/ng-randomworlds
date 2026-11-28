@@ -19,6 +19,7 @@ import { SquaredButtonConfig } from 'src/app/modules/shared/components/squared-b
 import { appSquaredButton, squaredPayButtonConfig } from 'src/app/core/constants/configs/squared-button';
 import { QuestsService } from '../../services/quests.service';
 import { ImagesService } from '../../services/images.service';
+import { checkAddresses } from 'src/app/core/utilities/addressComparator';
 
 /**
  * Signature every handler passed to the #collectionsInfo template must satisfy,
@@ -154,7 +155,10 @@ export class AssetsViewComponent extends BaseComponent implements OnInit, AfterV
               let col = this.collections.find(c => c.summary.address === data.address);
               if(col){
                 col.assets = [...assets];
-                this.collections = [...this.collections.filter(c => c.summary.address === data.address), col];
+                this.collections = [...this.collections.filter(c => !checkAddresses(c.summary.address, data.address)), col];
+                if(checkAddresses(col.summary.address, this.currentCollection?.summary.address ?? '')){
+                    this.selectCollection(this.currentCollection);
+                  }
               }
             }else {
               if(this.customCharsCollection)
@@ -164,8 +168,6 @@ export class AssetsViewComponent extends BaseComponent implements OnInit, AfterV
           error: error => this._notificationsService.openSnack(ESnackAlertType.ERROR, `An error has occured while setting the collection assets lock data for collection ${data.address}: ${error.message}`),
           complete: () => {
             this.loading.set(false);
-            //data.assets = [...data.assets];
-            
           }
         })
     });
