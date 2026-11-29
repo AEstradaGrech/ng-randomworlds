@@ -15,8 +15,8 @@ import { GenerateImageRequest, GenerateImageResponse, ProviderSettingsDto } from
 import { DomSanitizer } from '@angular/platform-browser';
 import { MgmtService } from 'src/app/modules/bussiness/services/mgmt.service';
 import { SmartContractsService } from 'src/app/modules/bussiness/services/smart-contracts.service';
-import { CustomCharsCatalogue, TokenDetails } from 'src/app/core/interfaces/business/smart-contract.interface';
-import web3 from 'web3';
+import { CustomCharsCatalogue, WordsToken } from 'src/app/core/interfaces/business/smart-contract.interface';
+import web3, { Web3 } from 'web3';
 import { catchError, concatMap, defer, EMPTY, filter, finalize, forkJoin, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -60,9 +60,9 @@ export class CharacterCreatorDialogComponent extends BaseComponent implements On
   diffusionSettings!: ProviderSettingsDto;
   //isMinting: boolean = false;
 
-  selectedCurrency = signal<string>('ETH');
+  selectedCurrency = signal<string>('--');
   availablePurchases = signal<number | null>(null);
-
+  wordsPrice = signal<string>('--');
   isMinting = signal<boolean>(false);
   blockDialog = effect(() => {
     let minting = this.isMinting();
@@ -86,7 +86,7 @@ export class CharacterCreatorDialogComponent extends BaseComponent implements On
   private _currentImageUrl:string = '';
   private _currentProfileIdx:number = 0;
   private _charsContractInfo!: CustomCharsCatalogue;
-  private _paymentTokens: Map<string, TokenDetails> = new Map<string, TokenDetails>();
+  private _paymentTokens: Map<string, WordsToken> = new Map<string, WordsToken>();
   private onContractLoaded: EventEmitter<string> = new EventEmitter<string>();
   private onTicketPurchased: EventEmitter<any> = new EventEmitter<any>();
 
@@ -113,22 +113,20 @@ export class CharacterCreatorDialogComponent extends BaseComponent implements On
    *   -- USDC / USDT	6	it's cents-ish money --
    * Assume 18 for USDC and you're off by 10¹² — you'd approve a millionth of a cent, or a trillion dollars.:
    */
-  private _baseUnits(weiMintPrice: bigint, details: TokenDetails): string {
-    return web3.utils.toWei(this._displayPrice(weiMintPrice, details.multiplier), details.decimals);
-  }
+
 
 private getDefaultCurrencyTitle() : string {
     return this._charsContractInfo === undefined ? 'ETH' :
-      `ETH - ${web3.utils.fromWei(this._charsContractInfo.weiMintPrice, 'ether')}`;
+      `${web3.utils.fromWei(this._charsContractInfo.weiMintPrice, 'ether')} ETH`;
   }
 
   tokenSelectorTitle = computed(() => {
     let currentToken: string = this.selectedCurrency();
     if(currentToken !== 'ETH') {
       if(currentToken && currentToken.length > 0){
-        if(this._paymentTokens.has(currentToken)){
-          let details:TokenDetails | undefined = this._paymentTokens.get(currentToken);
-          return details ? `${currentToken} - ${this._displayPrice(this._charsContractInfo.weiMintPrice, details.multiplier)}` : '';
+        if(this.availableTokens().includes(currentToken) && this._paymentTokens.has(this._charsContractInfo.contractAddress)){
+          let details:WordsToken | undefined = this._paymentTokens.get(this._charsContractInfo.contractAddress);
+          return details ? `${this.wordsPrice()} ${currentToken}` : '';
         }
         else return currentToken;
       }
@@ -207,13 +205,15 @@ private getDefaultCurrencyTitle() : string {
           }),
           finalize(() => { this.isLoading = false; this.isMinting.set(false);})
         )), 
-      takeUntilDestroyed(this._destroyRef),
-    ).subscribe({ 
+        takeUntilDestroyed(this._destroyRef),
+    )
+    .subscribe({ 
       next: result => this._dialogRef.close(result)
     });
     let wallet = this._web3Service.connectedWallet;
     if(!wallet)
       this._dialogRef.close('No wallet connected');
+
     defer(() => this._web3Service.getCustomCharsCatalogue())
       .pipe(
         takeUntilDestroyed(this._destroyRef)
@@ -301,7 +301,7 @@ private getDefaultCurrencyTitle() : string {
       )
   }
 
-  private _setForPurchase$(contractAddress: string, invalidTicket: TicketDto | null) : Observable<TokenDetails | null>{
+  private _setForPurchase$(contractAddress: string, invalidTicket: TicketDto | null) : Observable<WordsToken | null>{
     const cleanup$ = invalidTicket && invalidTicket.id ?
      this._mgmtService.deleteTicket(invalidTicket?.id).pipe(
       catchError(error => {
@@ -309,10 +309,26 @@ private getDefaultCurrencyTitle() : string {
         return of(null)
       })
     ) : of(null);
-    const wordsSetup$ = defer(() => this._setupWordsTokenDetails(contractAddress)).pipe(
+    const wordsSetup$ = defer(() => this._setupWordsWordsToken(contractAddress)).pipe(
       tap(details => {
-        if(details && details.tokenContract === this._paymentTokens.get("WORDS")?.tokenContract)
+        if(details && details.tokenContract === this._paymentTokens.get(contractAddress)?.tokenContract){
           this._notificationsService.push('WORDS token enabled', 3000);
+        }
+      }),
+      switchMap((details): Observable<WordsToken | null> => {
+        if (!details) return of(null);
+        if (!this.availableTokens().includes(details.symbol)) return of(details);
+        return defer(() => this._web3Service.getCharacterWordsPrice(
+            true, contractAddress, this._charsContractInfo.weiMintPrice.toString())).pipe(
+          map(price => {
+            this.wordsPrice.set(Web3.utils.fromWei(price.toString(), 'ether'));
+            return details;
+          }),
+          catchError(() => {
+            this._notificationsService.openSnack(ESnackAlertType.ERROR, 'Could not load the WORDS price');
+            return of(details);   // keep the token even if the price fails
+          }),
+        );
       })
     )
     return forkJoin([cleanup$, wordsSetup$]).pipe(
@@ -360,7 +376,11 @@ private getDefaultCurrencyTitle() : string {
     if(this.isMinting())
       event?.preventDefault()
   }
-
+  public onBuyButtonClick(isOpen:boolean){
+    if(isOpen){
+      this.onSelectedTokenChange(this.selectedCurrency());
+    }
+  }
   onSelectedTokenPay(event: string){
     this._handlePayment(event); 
   }
@@ -393,7 +413,7 @@ private getDefaultCurrencyTitle() : string {
           })
       }
       else{
-        const tokenDetails: TokenDetails | undefined = this._paymentTokens.get(currency);
+        const tokenDetails: WordsToken | undefined = this._paymentTokens.get(contract.contractAddress);
         // Never fall through to the ETH branch when the token details are missing:
         // that would charge the user in ETH for a purchase they made in tokens.
         if(!tokenDetails){
@@ -404,12 +424,9 @@ private getDefaultCurrencyTitle() : string {
         this.isMinting.set(true);
         // The contract wants an integer in the token's own base units - a
         // different number from the one we render in the title.
-        const amount: string = this._baseUnits(contract.weiMintPrice, tokenDetails);
-        defer(() => this._web3Service.getCoinContract(currency).methods
-          .approve(contract.contractAddress, amount)
-          .send({from: this._web3Service.connectedWallet}))
+        const amount = Web3.utils.toWei(this.wordsPrice(), 'ether');
+        defer(() => this._web3Service.wordsPurchaseCharacter(contract.contractAddress, tokenDetails.tokenContract))
           .pipe(
-            switchMap(receipt => this._wordsTokenPurchase$(contract.contractAddress, currency)),
             takeUntilDestroyed(this._destroyRef)
           ).subscribe({
             next: purchase_receipt => this.onTicketPurchased.emit({currency: currency, price: amount, receipt: purchase_receipt}), 
@@ -702,24 +719,20 @@ private getDefaultCurrencyTitle() : string {
     return text.trim()
   }
 
-  private async _setupWordsTokenDetails(collectionAddress: string) : Promise<TokenDetails | null>{
-    let address = await this._web3Service.getWordsTokenAddress(collectionAddress, false)
-    let symbol = await this._web3Service.getWordsContract().methods.symbol().call();
-    let decimals = await this._web3Service.getWordsContract().methods.decimals().call();
-    let exchange = await this._web3Service.getCustomCharactersContract(collectionAddress).methods.wordsExchangeRate().call();
-    if(symbol !== 'WORDS') return null;
-
-    let tokenDetails: TokenDetails = {
-      tokenContract:address,
-      multiplier: exchange,
-      decimals: decimals
+  private async _setupWordsWordsToken(collectionAddress: string) : Promise<WordsToken | null>{
+    if(this._paymentTokens.has(collectionAddress)) 
+      return this._paymentTokens.get(collectionAddress) ?? null;
+    let tokenDetails = await this._web3Service.getCollectionWordsTokenDetail(collectionAddress, true);
+    if(tokenDetails){
+      let symbol = tokenDetails.symbol;
+      this._paymentTokens.set(collectionAddress, tokenDetails);
+      //Si no hay ticket por redimir, se añade opcion de pago con WORDS
+      if(!this.currentTicket())
+        this.availableTokens.update(v => [...v, symbol]);
+      
+      return tokenDetails;
     }
-    this._paymentTokens.set(symbol, tokenDetails);
-    //Si no hay ticket por redimir, se añade opcion de pago con WORDS
-    if(!this.currentTicket())
-      this.availableTokens.update(v => [...v, symbol]);
-    
-    return tokenDetails;
+    else return null;
   }
 
   private _displayUnredeemedTicket(){

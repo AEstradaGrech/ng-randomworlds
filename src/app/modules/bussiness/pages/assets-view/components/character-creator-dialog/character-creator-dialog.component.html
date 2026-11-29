@@ -62,6 +62,7 @@
             [matTooltip]="'Mint the current image & profile'"
             [matTooltipPosition]="'above'" 
             [size]="'35px'"
+            (onMenuOpen)="onBuyButtonClick($event)"
             (onTokenChange)="onSelectedTokenChange($event)",
             (onButtonClick)="onSelectedTokenPay($event)">
           </app-trading-button>

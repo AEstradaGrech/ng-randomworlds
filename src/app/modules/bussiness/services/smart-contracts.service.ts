@@ -106,11 +106,6 @@ export class SmartContractsService {
 
     let session = await this.getPlayerSession(collection, tokenId);
 
-    console.log('STARTED SESSION',session);
-    let allFine =  session && checkAddresses(session.player, this.connectedWallet);
-    console.log('ALL FINE: ', allFine);
-    if(!allFine)
-      console.log("START GAME FAILURE", session, this.connectedWallet);
     return session && checkAddresses(session.player, this.connectedWallet);
   }
 
@@ -443,6 +438,40 @@ export class SmartContractsService {
     console.error('-- words mint error --', error);
     this.onPaymentError.emit({ error, receipt: null });
     return false;
+  }
+}
+
+public async wordsPurchaseCharacter(contractAddress: string, wordsContract: string | null = null): Promise<any> {
+  try {
+    const [account] = await this.authService.getConnectedAccounts();
+    const wordsDetail = await this.getWordTokenDetails(wordsContract);
+    if (!wordsDetail) throw new Error(`No WORDS token found for address ${contractAddress}`);
+
+    const chainId = await this.authService.getConnectedChainId();
+    const collection = this.getCustomCharactersContract(contractAddress);
+
+    // Exact price in base units, computed by the contract itself
+    const collectionMintPrice = await collection.methods.weiMintPrice().call();
+    if(Number(collectionMintPrice).toString().toUpperCase() === 'NAN')
+      throw new Error(`Invalid WORDS mint price for collection ${contractAddress}`);
+    const cost: bigint = await collection.methods.wordsPrice(collectionMintPrice).call();
+
+    const permit = await this.authService.signWordsPermit(
+      contractAddress,          // spender = the collection
+      cost.toString(),
+      wordsDetail.tokenContract,
+      chainId,
+      3,
+    );
+
+    const receipt = await collection.methods
+      .wordsPurchase(permit.deadline, permit.v, permit.r, permit.s)
+      .send({ from: account });
+
+    return receipt;
+  } catch (error) {
+    console.error('-- words mint error --', error);
+    throw new Error(`An error has occured while purchasing the character with WORDS ${error instanceof Error ? error.message : 'Unknown error'}`)
   }
 }
   public async getWalletNFTs(address:string | null = null) : Promise<any>{
