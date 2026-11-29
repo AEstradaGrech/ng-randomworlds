@@ -3,7 +3,7 @@ import { computed, DestroyRef, effect, inject, Injectable, NgZone, PLATFORM_ID, 
 import { defer, firstValueFrom, Subject } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { WINDOW } from '../../constants/window';
-import { EIP1193Provider, LoginSignRequest, SessionDto, UserLogin } from '../../interfaces/auth/credentials.interface';
+import { EIP1193Provider, EIP712Permit, LoginSignRequest, SessionDto, UserLogin } from '../../interfaces/auth/credentials.interface';
 import { WalletDiscoveryService } from 'src/app/modules/shared/services/wallet-discovery.service';
 import Web3 from 'web3';
 import { Router } from '@angular/router';
@@ -11,6 +11,7 @@ import { GameData } from 'src/app/modules/shared/models/common-interfaces';
 import { environment } from 'src/environments/environment';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { isPlatformBrowser } from '@angular/common';
+import WordsCoin from '../../scripts/wordsCoin';
 
 
 @Injectable({
@@ -275,5 +276,49 @@ export class AuthService {
       `Issued At: ${data.issuedAt}`,
     ].join('\n');
   }
-  
+
+ public async signWordsPermit(collection: string, amount: string, wordsAddress: string, chainId: number, expirationMins: number = 1) : Promise<EIP712Permit>{
+    const creds = this._readStoredLogin();
+    if (!creds) throw new Error('No user credentials found');
+    const provider = this.currentProvider();
+    if (!provider) throw new Error('No current web3 provider found');
+
+    const web3 = this._web3FromProvider();
+    const owner = web3.utils.toChecksumAddress(creds.username);
+    const words: any = WordsCoin(web3, wordsAddress);
+
+    const nonce: bigint = await words.methods.nonces(owner).call();
+    const name: string = await words.methods.name().call();
+    const validFor = expirationMins > 0 ? expirationMins : 1;
+    const deadline = Math.floor(Date.now() / 1000) + validFor * 60;
+    const typedData = {
+      types: {
+        EIP712Domain: [
+          { name: 'name', type: 'string' }, { name: 'version', type: 'string' },
+          { name: 'chainId', type: 'uint256' }, { name: 'verifyingContract', type: 'address' },
+        ],
+        Permit: [
+          { name: 'owner', type: 'address' }, { name: 'spender', type: 'address' },
+          { name: 'value', type: 'uint256' }, { name: 'nonce', type: 'uint256' },
+          { name: 'deadline', type: 'uint256' },
+        ],
+      },
+      primaryType: 'Permit',
+      domain: { name, version: '1', chainId, verifyingContract: wordsAddress },
+      message: { owner, spender: collection, value: amount, nonce: nonce.toString(), deadline },
+    };
+
+    // EIP-712 signature (not personal_sign)
+    const signature = await provider.request({
+      method: 'eth_signTypedData_v4',
+      params: [owner, JSON.stringify(typedData)],
+    }) as string;
+    console.log('PERMIT SIGNATURE', signature);
+    return {
+      deadline: deadline,
+      r: signature.slice(0, 66),
+      s: '0x' + signature.slice(66, 130),
+      v: parseInt(signature.slice(130, 132), 16),
+    };
+  }
 }

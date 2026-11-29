@@ -20,16 +20,29 @@ export class TradingButtonComponent {
   badgeValue = input<number | null>(null);
   size = input<string>();
   margin = input<string>();
+  private _isOpen:boolean = false;
 
   @Input() badgeConfig!: MatBadgeConfig;
 
   @Output() onTokenChange: EventEmitter<string> = new EventEmitter<string>();
   @Output() onButtonClick: EventEmitter<string> = new EventEmitter<string>();
-
+  @Output() onMenuOpen: EventEmitter<boolean> = new EventEmitter<boolean>();
+  @Output() onMenuClose: EventEmitter<boolean> = new EventEmitter<boolean>();
   public onTokenChanged(selected: string){
     this.onTokenChange.emit(selected);
   }
   public onButtonClicked(token:string){
     this.onButtonClick.emit(token);
+  }
+  public onMainButtonClicked(){
+    if(!this._isOpen){
+      this._isOpen = !this._isOpen;
+      this.onMenuOpen.emit(this._isOpen)
+    }
+  }
+
+  public onMenuClosed(){
+    this._isOpen = false;
+    this.onMenuClose.emit(this._isOpen);
   }
 }

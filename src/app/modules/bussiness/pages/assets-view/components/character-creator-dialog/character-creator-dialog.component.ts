@@ -409,7 +409,7 @@ private getDefaultCurrencyTitle() : string {
           .approve(contract.contractAddress, amount)
           .send({from: this._web3Service.connectedWallet}))
           .pipe(
-            switchMap(receipt => this._customTokenPurchase$(contract.contractAddress, currency)),
+            switchMap(receipt => this._wordsTokenPurchase$(contract.contractAddress, currency)),
             takeUntilDestroyed(this._destroyRef)
           ).subscribe({
             next: purchase_receipt => this.onTicketPurchased.emit({currency: currency, price: amount, receipt: purchase_receipt}), 
@@ -439,11 +439,12 @@ private getDefaultCurrencyTitle() : string {
       })
     } 
   }
-  private _customTokenPurchase$(address: string, currency: string) : Observable<any>{
-    return defer(() => this._web3Service.customTokenPurchase(address, currency))
-      .pipe(
-        catchError(error => throwError(() => new Error(`An error has occured while minting the NFT with ${currency} >> ${error.message}`)))
-      );
+  private _wordsTokenPurchase$(address: string, currency: string) : Observable<any>{
+    return of("WIP")
+    // return defer(() => this._web3Service.customTokenPurchase(address, currency))
+    //   .pipe(
+    //     catchError(error => throwError(() => new Error(`An error has occured while minting the NFT with ${currency} >> ${error.message}`)))
+    //   );
   }
 
   onShowSettings(){

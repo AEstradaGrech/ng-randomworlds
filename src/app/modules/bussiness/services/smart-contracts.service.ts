@@ -5,7 +5,7 @@ import Collection from 'src/app/core/scripts/immutableCollection';
 import CustomChars from 'src/app/core/scripts/customCharacters';
 import CustomCharsFactory from 'src/app/core/scripts/customCharsFactory';
 import { firstValueFrom, forkJoin, Observable } from 'rxjs';
-import { CustomCharsCatalogue, CollectionSummary, ModelInfo, TokenDetails, WalletNFT, CharacterMetadata, CharacterProfile } from 'src/app/core/interfaces/business/smart-contract.interface';
+import { CustomCharsCatalogue, CollectionSummary, ModelInfo, TokenDetails, WalletNFT, CharacterMetadata, CharacterProfile, WordsToken } from 'src/app/core/interfaces/business/smart-contract.interface';
 import { HttpClient } from '@angular/common/http';
 import GameSession from 'src/app/core/scripts/gameSession';
 import { PlayerGameSession, TxError } from '../models/smart-contract.interfaces';
@@ -179,8 +179,8 @@ export class SmartContractsService {
       throw new Error(`An error has occured while retrieving the PlayerGameSession for wallet:${this.connectedWallet}: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
-  public getWordsContract() : any{
-    return WordsCoin(this.web3);
+  public getWordsContract(address:string | null = null) : any{
+    return WordsCoin(this.web3, address);
   }
   public getCustomCharactersFactory(): any{
     return CustomCharsFactory(this.web3);
@@ -197,6 +197,54 @@ export class SmartContractsService {
     return Collection(this.web3, address);
   }
 
+  public async getWordTokenDetails(address:string | null = null) : Promise<WordsToken | null>{
+    const wordsContract = this.getWordsContract(address);
+
+    if(!wordsContract)
+      throw new Error(`No instance of WORDS token contract can be loaded for address: ${address}`);
+
+    let symbol = await wordsContract.methods.symbol().call();
+    let name = await wordsContract.methods.name().call();
+    let decimals = await wordsContract.methods.decimals().call();
+
+     return {
+      tokenContract:wordsContract._address,
+      symbol: symbol,
+      name: name,
+      multiplier: 1,
+      decimals: decimals
+    }
+  }
+  
+  public async getCollectionWordsTokenDetail(collectionAddress: string, isCustomChars: boolean) : Promise<WordsToken | null>{
+   
+    let address = await this.getWordsTokenAddress(collectionAddress, isCustomChars);
+
+    if(address === '0x0000000000000000000000000000000000000000')
+      throw new Error(`WORDS token not enabled for collection: ${collectionAddress}`);
+
+    let wordsDetail = await this.getWordTokenDetails(address);
+    
+    if(!wordsDetail)
+      throw new Error(`No instance of WORDS token contract can be loaded for address: ${address}`);
+
+    const charContract = isCustomChars ? this.getCustomCharactersContract(collectionAddress) : this.getCollectionContract(collectionAddress)
+
+    let exchange = await charContract.methods.wordsExchangeRate().call();
+    
+    wordsDetail.multiplier = Number(exchange);
+    
+    return wordsDetail;
+  }
+  public async getCharacterWordsPrice(isCustom: boolean, collection:string, weiPrice: string) : Promise<Number>{
+    const wordsValue = !isCustom ?
+      await this.getCollectionContract(collection).methods.wordsPrice(weiPrice).call() :
+      await this.getCustomCharactersContract(collection).methods.wordsPrice(weiPrice).call();
+    const value =  Number(wordsValue);
+    if(value.toString().toUpperCase() === 'NAN')
+      throw new Error('Words Price from contract is not a number')
+    return Number(wordsValue);
+  }
   public getCoinContract(symbol:string) : any {
     switch(symbol.toUpperCase()){
       case('WORDS'):
@@ -363,10 +411,40 @@ export class SmartContractsService {
     }
   }
 
-  public customTokenPurchase(contractAddress: string, paymentToken: string){
-    return this.getCustomCharactersContract(contractAddress).methods.customTokenPurchase(paymentToken).send({from: this.connectedWallet})
-  }
+  public async wordsMintCharacter(contractAddress: string, model: string, collectorAddress: string,
+                                wordsContract: string | null = null): Promise<boolean> {
+  try {
+    const [account] = await this.authService.getConnectedAccounts();
+    const wordsDetail = await this.getWordTokenDetails(wordsContract);
+    if (!wordsDetail) throw new Error(`No WORDS token found for address ${contractAddress}`);
 
+    const chainId = await this.authService.getConnectedChainId();
+    const collection = this.getCollectionContract(contractAddress);
+
+    // Exact price in base units, computed by the contract itself
+    const info = await collection.methods.modelInfo(model).call();
+    const cost: bigint = await collection.methods.wordsPrice(info.weiPrice).call();
+
+    const permit = await this.authService.signWordsPermit(
+      contractAddress,          // spender = the collection
+      cost.toString(),
+      wordsDetail.tokenContract,
+      chainId,
+      3,
+    );
+
+    const receipt = await collection.methods
+      .wordsMint(collectorAddress, model, permit.deadline, permit.v, permit.r, permit.s)
+      .send({ from: account });
+
+    this.onPaymentReceipt.emit(receipt);
+    return true;
+  } catch (error) {
+    console.error('-- words mint error --', error);
+    this.onPaymentError.emit({ error, receipt: null });
+    return false;
+  }
+}
   public async getWalletNFTs(address:string | null = null) : Promise<any>{
     
     const queriedAddress: string | null = address ?? this.connectedWallet;

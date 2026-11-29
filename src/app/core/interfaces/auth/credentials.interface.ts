@@ -39,3 +39,10 @@ export interface SessionDto{
   address:string,
   expires_in:number
 }
+
+export interface EIP712Permit{
+  deadline: number,
+  r:string,
+  s:string,
+  v: number
+}

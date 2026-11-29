@@ -1,4 +1,5 @@
 <app-rounded-button [matMenuTriggerFor]="tradeMenu" 
+    (menuClosed)="onMenuClosed()"
     [id]="'trade'"
     [iconName]="'payment'"
     [matTooltip]="tooltip()"
@@ -11,6 +12,7 @@
     [borderColor]="'var(--payment-border)'"
     [disabled]="disabled() || loading()"
     [withSpinner]="loading()"
+    (click)="onMainButtonClicked()"
     >
 </app-rounded-button>
 <mat-menu #tradeMenu="matMenu" yPosition="above" xPosition="after">
@@ -24,6 +26,7 @@
     [selectorHoverColor]="'var(--teal)'"
     [buttonTextColor]="'var(--payment)'"
     [buttonBorderColor]="'var(--payment-border)'"
+    (onTokenChanged)="onTokenChanged($event)"
     (onTokenSelected)="onButtonClicked($event)"
     >
     </app-token-selector-matmenu>

@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { SmartContractsService } from '../../services/smart-contracts.service';
-import { CatalogueModel, CharacterMetadata, CharacterProfile, CollectionSummary, ModelInfo, TokenDetails } from 'src/app/core/interfaces/business/smart-contract.interface';
-import web3 from 'web3';
+import { CatalogueModel, CharacterMetadata, CharacterProfile, CollectionSummary, ModelInfo, TokenDetails, WordsToken } from 'src/app/core/interfaces/business/smart-contract.interface';
+import web3, { Web3 } from 'web3';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { CharDetailDialogComponent, CHAR_DETAIL_DIALOG_SIZE } from '../char-detail-dialog/char-detail-dialog.component';
 import { MatRadioChange } from '@angular/material/radio';
@@ -9,10 +9,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { NftCardClickAction, RoundedButtonConfig } from 'src/app/modules/shared/models/common-interfaces';
 import { marketplaceNftCardButtons, replaceEndpoint } from 'src/app/core/constants/configs/nft-card';
 import { Router } from '@angular/router';
-import { catchError, defer, EMPTY, from, map, mergeMap, Observable, switchMap, tap } from 'rxjs';
+import { catchError, defer, EMPTY, from, map, mergeMap, Observable, of, switchMap, tap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BaseComponent } from 'src/app/modules/shared/components/base.component';
-import { EAppButtons } from 'src/app/modules/shared/models/common-enums';
+import { EAppButtons, ESnackAlertType } from 'src/app/modules/shared/models/common-enums';
 
 @Component({
   selector: 'app-marketplace',
@@ -31,7 +31,8 @@ export class MarketplaceComponent extends BaseComponent implements OnInit{
   public selectedPrice:string = '--'
   public visualization = signal<string>('vertical');
 
-  private _paymentTokens: Map<string,TokenDetails> = new Map<string, TokenDetails>();
+  // WordsConfig for each Collection type (N default & 1 CustomChars )
+  private _paymentTokens: Map<string,WordsToken> = new Map<string, WordsToken>();
   private _router:Router = inject(Router);
   private _destroyRef = inject(DestroyRef);
 
@@ -40,7 +41,7 @@ export class MarketplaceComponent extends BaseComponent implements OnInit{
     .pipe(
       switchMap(addresses => from(addresses)),
       mergeMap(address => {
-        return this._setupCollection(address)
+        return this._setupCollection$(address)
           .pipe( 
             catchError(error => {
               this._notificationsService.push(error.message);
@@ -63,12 +64,21 @@ export class MarketplaceComponent extends BaseComponent implements OnInit{
     this._dialog.open(CharDetailDialogComponent, cfg)
   }
 
-  public onTokenSelect(change:MatRadioChange, model:CatalogueModel){
-    this._updateSelectedPrice(change.value, model);
-  }
+  // public onTokenSelect(change:MatRadioChange, model:CatalogueModel){
+  //   this._updateSelectedPrice(change.value, model);
+  // }
 
-  public onBuyClick(model:CatalogueModel){
-    this._updateSelectedPrice(this.selectedToken, model);
+  public onBuyMenuOpen(isOpen: boolean, model:CatalogueModel){
+    if(isOpen){
+      this.onTokenSelect(this.selectedToken, model);
+    }
+  }
+  public onTokenSelect(token:string, model:CatalogueModel){
+    this.selectedToken = token;
+    this._updateSelectedPrice(token, model);
+  }
+  public _updateSelectedPrice$(token:string, model: CatalogueModel) : Observable<string>{
+    return of("wip");
   }
   public onCardButtonClicked(event:NftCardClickAction){
     switch(event.name){
@@ -88,21 +98,12 @@ export class MarketplaceComponent extends BaseComponent implements OnInit{
     }
     this.loading = true;  
     if(this.selectedToken !== 'ETH'){
-      let tokenDetails = this._paymentTokens.get(this.selectedToken);
-      console.log('--payment token details--', tokenDetails);
+      //let tokenDetails = this._paymentTokens.get(this.selectedToken);
+      let tokenDetails = this._paymentTokens.get(model.contractAddress);
       if(tokenDetails){
-        let weiPrice = parseInt(this._convertToWei(model.price.toString(), tokenDetails.decimals));
-        try{
-          await this._smartContractsService.getCoinContract(this.selectedToken).methods
-            .approve(model.contractAddress, weiPrice * tokenDetails.multiplier)
-            .send({from: account});
-          
-          await this._smartContractsService.getCollectionContract(model.contractAddress).methods
-            .customTokenMint(account, model.fileName, this.selectedToken)
-            .send({from:account, gas:'7000000'});
-        }catch(error){
-          console.log(error)
-        }
+       if(await this._smartContractsService.wordsMintCharacter(model.contractAddress, model.fileName, account, tokenDetails.tokenContract)){
+         this._snackBar.open("Thanks for buying!", undefined, { duration: 2500,panelClass: ['snack-success'], verticalPosition: 'bottom'})
+       }
       }
       else this._snackBar.open(`No token details found for token ${this.selectedToken}`, undefined, { duration: 3500,panelClass: ['snack-warning'], verticalPosition: 'bottom'})
     }
@@ -117,12 +118,23 @@ export class MarketplaceComponent extends BaseComponent implements OnInit{
     this.loading = false;
   }
 
-  private _setupCollection(address: string): Observable<CatalogueModel>{
+  private _setupCollection$(address: string): Observable<CatalogueModel>{
     let collectionSummary: CollectionSummary;
     return defer(() => this._smartContractsService.getCollectionSummary(address))
         .pipe(
           catchError(error => { throw new Error(`An error has occured while retrieving the collection summary for contract ${address}: ${error.message} `);}),
           tap(summary => collectionSummary = summary),
+          switchMap(summary => { return defer(() => this._smartContractsService.getCollectionWordsTokenDetail(address, false))
+            .pipe(
+              map(res => {
+                if(res && !this._paymentTokens.has(address)){
+                  this._paymentTokens.set(address, res)
+                  this._notificationsService.push(`WORDS token enabled for collection ${collectionSummary.name}`)
+                }  
+                return summary
+              })
+            ); 
+          }),
           switchMap(summary => from(summary.models)),
           mergeMap(model => {
             return this._setupCatalogueModel(collectionSummary, model)
@@ -181,27 +193,26 @@ export class MarketplaceComponent extends BaseComponent implements OnInit{
   
   private _updateSelectedPrice(selectedToken:string, model: CatalogueModel){
     if(selectedToken !== 'ETH'){
-      let tokenDetails = this._paymentTokens.get(selectedToken);
-      this.selectedPrice = tokenDetails ? `${model.price * tokenDetails.multiplier}` : '--'
+      if(this._paymentTokens.has(model.contractAddress)){
+        let tokenDetails = this._paymentTokens.get(model.contractAddress);
+        defer(() => this._smartContractsService.getCharacterWordsPrice(false, model.contractAddress, Web3.utils.toWei(model.price, 'ether')))
+          .pipe(
+            takeUntilDestroyed(this._destroyRef)
+          ).subscribe({
+            next: wordsPrice => {
+              this.selectedPrice = Web3.utils.fromWei(wordsPrice.toString(), 'ether');
+            },
+            error: error => {
+              this._notificationsService.openSnack(ESnackAlertType.WARN, `An error has occured while reading the WORDS price: ${error.message}. READ CAREFULLY the SPENDING CAP in the permit message before accepting the transaction`)
+              this.selectedPrice = '--';
+            }
+          })
+      }
+            
+      else this.selectedPrice = '--'
+      //this.selectedPrice = `${model.price * 10}`;
+
     }
     else this.selectedPrice = `${model.price}`;
-  }
-
-  private _convertToWei(ether:string, tokenDecimals:number){
-    switch(tokenDecimals){
-        case(3):
-            return web3.utils.toWei(ether, 'kwei');
-        case(6):
-            return web3.utils.toWei(ether, 'mwei');
-        case(9):
-            return web3.utils.toWei(ether, 'gwei');
-        case(12):
-            return web3.utils.toWei(ether, 'szabo');
-        case(15):
-            return web3.utils.toWei(ether, 'finney');
-        case(18):
-            return `${web3.utils.toWei(ether, 'ether')}`;
-        default: return `${0}`;
-    }
   }
 }

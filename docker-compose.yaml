@@ -78,22 +78,22 @@ services:
       rw-mongo:
         condition: service_healthy
     restart: unless-stopped
-  ng-randomworlds:
-    image: ngrw:0.0.1
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        BUILD_CONFIGURATION: production
-    pull_policy: build
-    container_name: rw-client
-    environment:
-      PORT: 5400
-    ports:
-      - 5400:5400
-    depends_on:
-      - py-randomworlds
-      - py-diffusion
+  # ng-randomworlds:
+  #   image: ngrw:0.0.1
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #     args:
+  #       BUILD_CONFIGURATION: production
+  #   pull_policy: build
+  #   container_name: rw-client
+  #   environment:
+  #     PORT: 5400
+  #   ports:
+  #     - 5400:5400
+  #   depends_on:
+  #     - py-randomworlds
+  #     - py-diffusion
   rw-redis:
     image: redis:8-alpine
     container_name: rw-cache

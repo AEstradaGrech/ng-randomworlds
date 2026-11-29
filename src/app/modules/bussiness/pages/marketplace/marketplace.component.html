@@ -42,8 +42,12 @@
                   </mat-card>
               </mat-menu>
               <app-trading-button
+              [title]="(selectedPrice + ' ' + selectedToken)"
               [disabled]="model.mints >= model.maxMints"
               [loading]="loading"
+              [menuTokens]="['WORDS']"
+              (onMenuOpen)="onBuyMenuOpen($event, model)"
+              (onTokenChange)="onTokenSelect($event, model)"
               (onButtonClick)="onPayClick(model)">
               </app-trading-button>
           </ng-container>

@@ -110,7 +110,10 @@ export interface TokenDetails{
     multiplier:number,
     decimals:number
 }
-
+export interface WordsToken extends TokenDetails {
+    name:string,
+    symbol:string
+}
 export interface CustomCharsCatalogue{
     contractAddress: string,
     name: string,
