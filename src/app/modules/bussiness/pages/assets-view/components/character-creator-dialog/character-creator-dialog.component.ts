@@ -456,13 +456,6 @@ private getDefaultCurrencyTitle() : string {
       })
     } 
   }
-  private _wordsTokenPurchase$(address: string, currency: string) : Observable<any>{
-    return of("WIP")
-    // return defer(() => this._web3Service.customTokenPurchase(address, currency))
-    //   .pipe(
-    //     catchError(error => throwError(() => new Error(`An error has occured while minting the NFT with ${currency} >> ${error.message}`)))
-    //   );
-  }
 
   onShowSettings(){
     this.showSettings = true;

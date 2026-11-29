@@ -42,14 +42,14 @@
           <img class="char-image" [src]="charImageUrl" alt="UnknownCharacter">
         }
         <div class="flex jc-center ai-center">
-          <app-rounded-button *ngIf="profileImagesCount() > 0"
+          <app-rounded-button *ngIf="profileImagesCount() > 1"
             style="margin-right:13px"
             [id]="'skip_img_l'"
             [iconName]="'keyboard_arrow_left'"
             [size]="'35px'"
             [hoverColor]="'var(--fuchsia)'"
             [borderColor]="'var(--fuchsia)'"
-            [disabled]="isMinting()"
+            [disabled]="isMinting() || isLoading"
             (click)="$event.stopPropagation();onSkipImage('left')">
           </app-rounded-button>
           <app-trading-button
@@ -57,7 +57,8 @@
             [title]="tokenSelectorTitle()"
             [menuTokens]="availableTokens()"
             [defaultEth]="false"
-            [disabled]="!currentImage() || isMinting()"
+            [disabled]="!currentImage() || isMinting() || isLoading"
+            [loading]="isMinting()"
             [badgeValue]="availablePurchases()"
             [matTooltip]="'Mint the current image & profile'"
             [matTooltipPosition]="'above'" 
@@ -66,14 +67,14 @@
             (onTokenChange)="onSelectedTokenChange($event)",
             (onButtonClick)="onSelectedTokenPay($event)">
           </app-trading-button>
-          <app-rounded-button *ngIf="profileImagesCount() > 0"
+          <app-rounded-button *ngIf="profileImagesCount() > 1"
             style="margin-left:13px"
             [id]="'skip_img_r'"
             [iconName]="'keyboard_arrow_right'"
             [size]="'35px'"
             [hoverColor]="'var(--fuchsia)'"
             [borderColor]="'var(--fuchsia)'"
-            [disabled]="isMinting()"
+            [disabled]="isMinting() || isLoading"
             (click)="$event.stopPropagation();onSkipImage('right')">
           </app-rounded-button>
         </div>
@@ -124,8 +125,8 @@
                 [size]="'35px'"
                 [hoverColor]="'var(--primary-btn-hover)'"
                 [borderColor]="'var(--primary-btn-border)'"
-                [disabled]="(isLoading && !isEnhancing && !isGeneratingImage) || currentTicket() !== null"
-                [withSpinner]="currentTicket() === null"
+                [disabled]="isLoading || currentTicket() !== null"
+                [withSpinner]="currentTicket() === null && (isLoading && !isMinting() && !isEnhancing && !isGeneratingImage)"
                 (click)="$event.stopPropagation();onGenerateProfileClick()">
               </app-rounded-button>
             </mat-expansion-panel-header>

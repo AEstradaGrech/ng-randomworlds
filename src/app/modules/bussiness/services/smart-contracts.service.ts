@@ -518,16 +518,16 @@ public async wordsPurchaseCharacter(contractAddress: string, wordsContract: stri
   public async hasCollectionAssets(address:string, collectionAddress:string) : Promise<any>{
     return await firstValueFrom(this.http.get<any>(`${this._baseUrl}/blockchain/nfts/${address}/collection-address/${collectionAddress}`));
   }
-  public async getWalletCollectionNFTs(address:string, collectionAddress:string) : Promise<any>{
-    return await firstValueFrom(this.http.get<any>(`${this._baseUrl}/blockchain/wallet-nfts/${address}/collection-address/${collectionAddress}`));
+  public async getWalletCollectionNFTs(address:string, collectionAddress:string, useCache: boolean = true) : Promise<any>{
+    return await firstValueFrom(this.http.get<any>(`${this._baseUrl}/blockchain/wallet-nfts/${address}/collection-address/${collectionAddress}?useCache=${useCache}`));
   }
 
-  public getWalletNFTsObservable(collectionAddress:string, address:string | null) : Observable<WalletNFT[]>{
-    return this.http.get<any>(`${this._baseUrl}/blockchain/wallet-nfts/${address ?? this.connectedWallet}/collection-address/${collectionAddress}`);
+  public getWalletNFTsObservable(collectionAddress:string, address:string | null, useCache:boolean = true) : Observable<WalletNFT[]>{
+    return this.http.get<any>(`${this._baseUrl}/blockchain/wallet-nfts/${address ?? this.connectedWallet}/collection-address/${collectionAddress}?useCache=${useCache}`);
   }
 
-  public async getAccountCollectionNFTs(collectionAddress:string) : Promise<WalletNFT[]>{
-    return await firstValueFrom(this.http.get<any>(`${this._baseUrl}/blockchain/wallet-nfts/${this.connectedWallet}/collection-address/${collectionAddress.toLocaleLowerCase()}`));
+  public async getAccountCollectionNFTs(collectionAddress:string, useCache:boolean = true) : Promise<WalletNFT[]>{
+    return await firstValueFrom(this.http.get<any>(`${this._baseUrl}/blockchain/wallet-nfts/${this.connectedWallet}/collection-address/${collectionAddress.toLocaleLowerCase()}?useCache=${useCache}`));
   }
 
   public decodeHexString(value: string) : string {

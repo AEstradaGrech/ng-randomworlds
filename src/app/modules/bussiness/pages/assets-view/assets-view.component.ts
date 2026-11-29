@@ -88,11 +88,11 @@ export class AssetsViewComponent extends BaseComponent implements OnInit, AfterV
   constructor() { super();}
 
   ngAfterViewInit(): void {
-    defer(() => this._smartContractsService.getWalletNFTs())
+    defer(() => this._smartContractsService.hasAssets())
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe({
-        next: assets => {
-          if(assets.length === 0)
+        next: hasAssets => {
+          if(!hasAssets)
             this._notificationsService.push(
             'You don\'t have any NFT to play the game. Generate one in the Character Generator or buy one in the Marketplace', 
             /*permanent*/0, 
@@ -198,15 +198,15 @@ export class AssetsViewComponent extends BaseComponent implements OnInit, AfterV
           this.collections.push(immutableCol);
           return immutableCol;
         }),
-        switchMap(collection => this._getCollectionNFTs$(collection.summary.address, collection.summary.logoImage)),
+        switchMap(collection => this._getCollectionNFTs$(collection.summary.address, true, collection.summary.logoImage)),
         map(assets => {
           immutableCol.assets = assets;
           return immutableCol;
         })
       )
   }
-  private _getCollectionNFTs$(address:string, collectionImage: string | null = null) : Observable<AssetModel[]>{
-    return defer(() => this._smartContractsService.getAccountCollectionNFTs(address))
+  private _getCollectionNFTs$(address:string, useCache:boolean = true, collectionImage: string | null = null) : Observable<AssetModel[]>{
+    return defer(() => this._smartContractsService.getAccountCollectionNFTs(address, useCache))
       .pipe(
           catchError(error => {throw new Error(`An error has occured while retrieving the Wallet NFTs for address collection ${address} >> ${error.error}`)}),
           map(assets => {
@@ -452,13 +452,13 @@ export class AssetsViewComponent extends BaseComponent implements OnInit, AfterV
    */
   public readonly selectCustomCharsCollection: CollectionOpenHandler = () => {
     if(this.customCharsCollection){
-      if(this._visorType !== 'row'){
-        this.selectedContractAddress.set(this.customCharsCollection.contractAddress);
-        return;
-      }
-      this.displayedAssets.set(this.customCharsCollection.assets);
-      //this.displayedAssets = [...this.customCharsCollection.assets];
+      // if(this._visorType !== 'row'){
+      //   this.selectedContractAddress.set(this.customCharsCollection.contractAddress);
+      //   return;
+      // }
+      
       this.selectedContractAddress.set(this.customCharsCollection.contractAddress);
+      this.displayedAssets.update(x => this.customCharsCollection ? [...this.customCharsCollection.assets] : []);
     }
   }
   public onVisorTypeChange(visualization: string){
@@ -471,8 +471,8 @@ export class AssetsViewComponent extends BaseComponent implements OnInit, AfterV
       }
       if(this.collections.length > 0){
         this.collections.forEach(col => assets = [...assets, ...col.assets]);
-        this.displayedAssets.set(assets);
       }
+      this.displayedAssets.set(assets);
     }
     else{
       if(!this.currentCollection && this.collections.length > 0)
@@ -524,11 +524,11 @@ export class AssetsViewComponent extends BaseComponent implements OnInit, AfterV
             .afterClosed()
             .subscribe((result:TicketDto | string) => {
               if(result && typeof result !== "string"){ 
-                this.selectCustomCharsCollection();
-                setTimeout(() => {this._notificationsService.openSnack(ESnackAlertType.SUCCESS, "On Character Created");}, 2000);
-                this._refreshCustomCharacters();
+                setTimeout(() => {
+                  this._notificationsService.openSnack(ESnackAlertType.SUCCESS, "On Character Created");
+                  this._refreshCustomCharacters();
+                }, 2000);
               }
-              else this._notificationsService.push(result as string, 3000);
           })
         }
       },
@@ -540,15 +540,17 @@ export class AssetsViewComponent extends BaseComponent implements OnInit, AfterV
 
   private _refreshCustomCharacters(){
     if(this.customCharsCollection){
-       this._getCollectionNFTs$(this.customCharsCollection.contractAddress)
+       this._getCollectionNFTs$(this.customCharsCollection.contractAddress, false)
         .pipe(
           runInZone(this._ngZone),
           takeUntilDestroyed(this._destroyRef)
         )
         .subscribe({
           next: assets => {
-            if(this.customCharsCollection)
-              this.customCharsCollection.assets = assets;
+            if(this.customCharsCollection){
+              this.customCharsCollection.assets = [...assets];
+              this.selectCustomCharsCollection();
+            }
           },
           error: error => this._notificationsService.openSnack(ESnackAlertType.WARN, 'An error has occured while refreshing the Custom Characters data')
         })
