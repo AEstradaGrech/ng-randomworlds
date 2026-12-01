@@ -10,6 +10,9 @@ import { AppLogoComponent } from './components/app-logo/app-logo.component';
 import { TabsNavBarComponent } from './components/tabs-nav-bar/tabs-nav-bar.component';
 import { SideNavbarComponent } from './components/side-navbar/side-navbar.component';
 import { NavBarComponent } from './components/nav-bar/nav-bar.component';
+import { RoundedButtonComponent } from './components/rounded-button/rounded-button.component';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatBadgeModule } from '@angular/material/badge';
 
 
 @NgModule({
@@ -19,14 +22,17 @@ import { NavBarComponent } from './components/nav-bar/nav-bar.component';
         AppLogoComponent, 
         TabsNavBarComponent, 
         SideNavbarComponent,
-        NavBarComponent
+        NavBarComponent,
+        RoundedButtonComponent
     ],
     imports: [
         CommonModule,
         RouterModule, 
         MatListModule,
         MatIconModule,
-        MatDivider 
+        MatDivider ,
+        MatProgressSpinnerModule,
+        MatBadgeModule
     ],
     exports:[
         CommonModule,
@@ -39,7 +45,10 @@ import { NavBarComponent } from './components/nav-bar/nav-bar.component';
         AppLogoComponent, 
         TabsNavBarComponent, 
         SideNavbarComponent,
-        NavBarComponent
+        NavBarComponent,
+        RoundedButtonComponent,
+        MatProgressSpinnerModule,
+        MatBadgeModule
     ]
 })
 

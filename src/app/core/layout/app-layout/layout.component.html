@@ -1,4 +1,15 @@
-<app-nav-bar #navbar [tabs]="headBarConfig"></app-nav-bar>
+<app-nav-bar #navbar [tabs]="headBarConfig">
+    <ng-container class="buttons-r">
+        <app-rounded-button style="margin-right: 20px;"
+            [id]="'logout'"
+            [iconName]="'exit_to_app'"
+            [size]="'35px'"
+            [hoverColor]="'var(--teal)'"
+            [borderColor]="'var(--teal)'"
+            (click)="onLogout()">
+        </app-rounded-button>
+    </ng-container>
+</app-nav-bar>
 <main class="view">
     <router-outlet></router-outlet>
 </main>

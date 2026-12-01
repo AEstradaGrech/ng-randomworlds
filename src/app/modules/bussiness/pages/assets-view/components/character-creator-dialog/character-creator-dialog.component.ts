@@ -40,6 +40,7 @@ export class CharacterCreatorDialogComponent extends BaseComponent implements On
   @ViewChild('charsPaginator') charsPaginator!: MatPaginator;
   @ViewChild('imagepromptPaginator') imagepromptPaginator!: MatPaginator;
 
+  isForManagement: boolean = false;
   isLoading: boolean = false;
   isEnhancing: boolean = false;
   isGeneratingImage: boolean = false;
@@ -94,14 +95,6 @@ export class CharacterCreatorDialogComponent extends BaseComponent implements On
     return this._currentImageUrl;
   }
 
-  /**
-   * Human-readable price of one mint, denominated in `multiplier` units per ETH.
-   * The exchange ratio is dimensionless, so it applies in wei-space and stays
-   * exact (BigInt throughout, no float). Pass multiplier 1 for plain ETH.
-   */
-  private _displayPrice(weiMintPrice: bigint, multiplier: number): string {
-    return web3.utils.fromWei(weiMintPrice * BigInt(multiplier), 'ether');
-  }
 
   /** The same price as an integer in the token's own base units, for the contract.
    * 
@@ -165,7 +158,7 @@ private getDefaultCurrencyTitle() : string {
 
   ngOnInit(): void {
     if(!this.data.diffusionSettings) this._dialogRef.close();
-    
+    this.isForManagement = this.data.isForManagement ?? false;
     this.diffusionSettings = this.data.diffusionSettings;
     
     this._notificationsService.openSnack(ESnackAlertType.WARN, `Diffusion Settings: ${this.diffusionSettings.current_integration_settings.name}/${this.diffusionSettings.current_integration_settings.current_model}`, false, 3000);
@@ -660,7 +653,13 @@ private getDefaultCurrencyTitle() : string {
       }
     }
   }
-
+  public onNewAssetAccepted(){
+    console.log('-- ON ASSET SELECTED --');
+    this._dialogRef.close({
+      isManagement: this.isForManagement
+      // char data for Management.NewCollection view
+    })
+  }
   public onSettingsHidden() {
     this._renderCurrentProfile();
   }

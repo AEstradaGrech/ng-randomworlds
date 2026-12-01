@@ -6,7 +6,10 @@
         }
     </div>
     <div class="wallet">
-    <span class="chain-dot" aria-hidden="true"></span>
-    <span class="addr-full">{{connectedWallet()}}</span>
+        <span class="chain-dot" aria-hidden="true"></span>
+        <span class="addr-full">{{connectedWallet()}}</span>
     </div>
+    <ng-content select=".buttons-r">
+        
+    </ng-content>
 </nav>

@@ -6,7 +6,6 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { SearchInputComponent } from './components/search-input/search-input.component';
 import { NftCardComponent } from './components/nft-card/nft-card.component';
 import { NftVisorComponent } from './components/nft-visor/nft-visor.component';
-import { RoundedButtonComponent } from './components/rounded-button/rounded-button.component';
 import { NotificationsComponent } from './components/notification/notification.component';
 import { DragAndDropComponent } from './components/drag-and-drop/drag-and-drop.component';
 import { TokenSelectorMatmenuComponent } from './components/token-selector-matmenu/token-selector-matmenu.component';
@@ -27,7 +26,6 @@ import { TradingButtonComponent } from './components/trading-button/trading-butt
         SearchInputComponent, 
         NftCardComponent, 
         NftVisorComponent, 
-        RoundedButtonComponent, 
         NotificationsComponent,
         DragAndDropComponent, 
         TokenSelectorMatmenuComponent, 
@@ -57,7 +55,6 @@ import { TradingButtonComponent } from './components/trading-button/trading-butt
         SearchInputComponent,
         NftCardComponent,
         NftVisorComponent,
-        RoundedButtonComponent,
         SquaredButtonComponent,
         LockedCharButtonComponent,
         TradingButtonComponent,

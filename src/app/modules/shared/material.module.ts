@@ -4,7 +4,6 @@ import { MatPaginatorModule } from '@angular/material/paginator'
 import { MatFormField, MatFormFieldModule, MatLabel } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button'
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import {MatExpansionModule} from '@angular/material/expansion'
 import {MatSlideToggleModule} from '@angular/material/slide-toggle';
 import {MatDialogModule} from '@angular/material/dialog';
@@ -21,7 +20,7 @@ import {MatSidenavModule} from '@angular/material/sidenav';
 import {CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
 import {MatTabsModule} from '@angular/material/tabs';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {MatBadgeModule} from '@angular/material/badge';
+
 
 @NgModule({
 declarations:[],
@@ -33,14 +32,13 @@ imports:[
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
-    MatProgressSpinnerModule,
+
     MatSlideToggleModule,
     MatMenuModule, 
     CdkDrag,
     CdkDropList,
     MatTabsModule,
-    MatTooltipModule,
-    MatBadgeModule
+    MatTooltipModule
 ],
 exports:[
     MatTable,
@@ -50,7 +48,6 @@ exports:[
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
-    MatProgressSpinnerModule,
     MatExpansionModule,
     MatSlideToggleModule,
     MatDialogModule,
@@ -67,8 +64,7 @@ exports:[
     CdkDrag,
     CdkDropList,
     MatTabsModule,
-    MatTooltipModule,
-    MatBadgeModule
+    MatTooltipModule
 ],
 providers:[]
 })

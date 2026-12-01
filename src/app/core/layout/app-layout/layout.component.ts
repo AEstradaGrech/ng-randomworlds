@@ -1,9 +1,6 @@
-import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, computed, DestroyRef, inject, OnInit, ViewChild } from '@angular/core';
-import { TreeMenuItem } from '../../../modules/shared/components/tree-menu/tree-menu-item.model';
 import { NavBarTab } from '../../../modules/shared/components/tabs-nav-bar/nav-bar-tab.model';
 import { mainNavBarConfig } from '../../constants/configs/header-navbar';
-import { HeaderNavbarComponent } from 'src/app/modules/shared/components/header-navbar/header-navbar.component';
 import { NavBarComponent } from 'src/app/modules/shared/components/nav-bar/nav-bar.component';
 import { AuthService } from '../../services/auth/auth.service';
 import { NotificationService } from 'src/app/modules/shared/services/notification.service';
@@ -17,6 +14,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 })
 export class LayoutComponent implements AfterViewInit {
 
+  public headBarConfig: Array<NavBarTab> = mainNavBarConfig;
+  
   public authService: AuthService = inject(AuthService);
   private _notificationService: NotificationService = inject(NotificationService);
   private _destroyRef: DestroyRef = inject(DestroyRef);
@@ -38,7 +37,10 @@ export class LayoutComponent implements AfterViewInit {
           this._notificationService.push('Your session is about to expire, refresh it to keep playing', this.authService.expireTimeout, null, null, 'refresh');
       })
   }
+  
+  public onLogout(){
+    this.authService.logout();
+  }
 
-
-  public headBarConfig: Array<NavBarTab> = mainNavBarConfig;
+  
 }

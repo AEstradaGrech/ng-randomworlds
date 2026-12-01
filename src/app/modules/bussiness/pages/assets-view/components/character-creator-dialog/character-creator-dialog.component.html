@@ -52,21 +52,34 @@
             [disabled]="isMinting() || isLoading"
             (click)="$event.stopPropagation();onSkipImage('left')">
           </app-rounded-button>
-          <app-trading-button
-            [buttonText]="'MINT'"
-            [title]="tokenSelectorTitle()"
-            [menuTokens]="availableTokens()"
-            [defaultEth]="false"
-            [disabled]="!currentImage() || isMinting() || isLoading"
-            [loading]="isMinting()"
-            [badgeValue]="availablePurchases()"
-            [matTooltip]="'Mint the current image & profile'"
-            [matTooltipPosition]="'above'" 
-            [size]="'35px'"
-            (onMenuOpen)="onBuyButtonClick($event)"
-            (onTokenChange)="onSelectedTokenChange($event)",
-            (onButtonClick)="onSelectedTokenPay($event)">
-          </app-trading-button>
+          @if(isForManagement){
+             <app-rounded-button
+              [id]="'select'"
+              [iconName]="'check'"
+              [size]="'35px'"
+              [hoverColor]="'var(--teal)'"
+              [borderColor]="'var(--teal)'"
+              [disabled]="isLoading"
+              (click)="onNewAssetAccepted()">
+            </app-rounded-button>
+          }
+          @else{
+            <app-trading-button
+              [buttonText]="'MINT'"
+              [title]="tokenSelectorTitle()"
+              [menuTokens]="availableTokens()"
+              [defaultEth]="false"
+              [disabled]="!currentImage() || isMinting() || isLoading"
+              [loading]="isMinting()"
+              [badgeValue]="availablePurchases()"
+              [matTooltip]="'Mint the current image & profile'"
+              [matTooltipPosition]="'above'" 
+              [size]="'35px'"
+              (onMenuOpen)="onBuyButtonClick($event)"
+              (onTokenChange)="onSelectedTokenChange($event)",
+              (onButtonClick)="onSelectedTokenPay($event)">
+            </app-trading-button>
+          }
           <app-rounded-button *ngIf="profileImagesCount() > 1"
             style="margin-left:13px"
             [id]="'skip_img_r'"
