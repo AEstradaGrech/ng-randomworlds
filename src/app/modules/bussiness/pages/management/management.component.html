@@ -34,12 +34,12 @@
             [selected]="selectedMode() ==='create-collection'"
             [hoverColor]="'var(--teal)'"
             [borderColor]="'var(--teal)'"
-            [disabled]="loading()"
+            [disabled]="loading() || !diffusionSettings()"
             (onClickEvent)="onModeSelected('create-collection')">
         </app-rounded-button>    
         </div>
         
-    @if(selectedMode() === 'create-collection'){
+    @if(selectedMode() === 'create-collection' && diffusionSettings()){
          <div class="mgmt-buttons">
             <app-rounded-button 
             matTooltip="Generate character for new collection"

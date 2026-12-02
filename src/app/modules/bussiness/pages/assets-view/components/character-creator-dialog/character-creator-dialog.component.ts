@@ -69,6 +69,11 @@ export class CharacterCreatorDialogComponent extends BaseComponent implements On
     let minting = this.isMinting();
     this._dialogRef.disableClose = minting ? true : false;
   })
+
+  public get canGenerateProfile(): boolean{
+    return this.selectedAmbiences.length + this.selectedMoods.length > 0;
+  }
+
   readonly UNKNOWN_CHAR_IMG: string = 'assets/images/UnknownChar.png';
   readonly MALE_CHAR_IMG: string = 'assets/images/MaleChar.png';
   readonly FEMALE_CHAR_IMG: string = 'assets/images/FemaleChar.png';
@@ -201,11 +206,11 @@ private getDefaultCurrencyTitle() : string {
         takeUntilDestroyed(this._destroyRef),
     )
     .subscribe({ 
-      next: result => this._dialogRef.close(result)
+      next: result => this._dialogRef.close({ success: true, ticket: result, message: "On Character Created"})
     });
     let wallet = this._web3Service.connectedWallet;
     if(!wallet)
-      this._dialogRef.close('No wallet connected');
+      this._dialogRef.close({success: false, message:'No wallet connected'});
 
     defer(() => this._web3Service.getCustomCharsCatalogue())
       .pipe(
@@ -218,7 +223,7 @@ private getDefaultCurrencyTitle() : string {
           this.onContractLoaded.emit(cat.contractAddress);
         },
         error: error => {
-          setTimeout(() => this._dialogRef.close('No Immutable Characters Contract deployed. Cannot mint NFT'), 1000);
+          setTimeout(() => this._dialogRef.close({success: false, message:'No Immutable Characters Contract deployed. Cannot mint NFT'}), 1000);
         }
       })
     this._currentImageUrl = this.isFemaleChar ? this.FEMALE_CHAR_IMG : this.MALE_CHAR_IMG;
@@ -401,7 +406,7 @@ private getDefaultCurrencyTitle() : string {
             takeUntilDestroyed(this._destroyRef)
           )
           .subscribe({
-            next: redeemedTicket => this._dialogRef.close(redeemedTicket),
+            next: redeemedTicket => this._dialogRef.close({success: true, ticket: redeemedTicket, message: 'On Character created'}),
             error: error => this._notificationsService.openSnack(ESnackAlertType.ERROR, `An error has occured while redeeming the current ticket >> ${error.message}`)
           })
       }
@@ -655,10 +660,13 @@ private getDefaultCurrencyTitle() : string {
   }
   public onNewAssetAccepted(){
     console.log('-- ON ASSET SELECTED --');
-    this._dialogRef.close({
-      isManagement: this.isForManagement
-      // char data for Management.NewCollection view
-    })
+    if(this.currentProfile() && this.currentImage()){
+      this._dialogRef.close({
+        success: true,
+        unsavedCharacter: { character: this.currentProfile(), base64: this.currentImage()?.base64},
+        message: 'On New Asset selected'
+      })
+    }
   }
   public onSettingsHidden() {
     this._renderCurrentProfile();

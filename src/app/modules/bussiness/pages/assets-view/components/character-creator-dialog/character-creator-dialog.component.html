@@ -59,7 +59,7 @@
               [size]="'35px'"
               [hoverColor]="'var(--teal)'"
               [borderColor]="'var(--teal)'"
-              [disabled]="isLoading"
+              [disabled]="isLoading || (!this.currentProfile() || !this.currentImage())"
               (click)="onNewAssetAccepted()">
             </app-rounded-button>
           }
@@ -138,7 +138,7 @@
                 [size]="'35px'"
                 [hoverColor]="'var(--primary-btn-hover)'"
                 [borderColor]="'var(--primary-btn-border)'"
-                [disabled]="isLoading || currentTicket() !== null"
+                [disabled]="isLoading || currentTicket() !== null || !canGenerateProfile"
                 [withSpinner]="currentTicket() === null && (isLoading && !isMinting() && !isEnhancing && !isGeneratingImage)"
                 (click)="$event.stopPropagation();onGenerateProfileClick()">
               </app-rounded-button>

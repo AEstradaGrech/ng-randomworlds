@@ -10,7 +10,7 @@ import { defaultNftCardButtons, replaceEndpoint } from 'src/app/core/constants/c
 import { CharacterCreatorDialogComponent } from './components/character-creator-dialog/character-creator-dialog.component';
 import { BaseComponent } from 'src/app/modules/shared/components/base.component';
 import { EAppButtons, ESnackAlertType } from 'src/app/modules/shared/models/common-enums';
-import { RandomQuestDto, TicketDto } from 'src/app/core/interfaces/business/prompting.interface';
+import { CharCreatorResult, RandomQuestDto, TicketDto } from 'src/app/core/interfaces/business/prompting.interface';
 import { AuthService } from 'src/app/core/services/auth/auth.service';
 import Web3 from 'web3';
 import { catchError, concatMap, defer, EMPTY, finalize, from, map, mergeMap, Observable, of, switchMap, tap, toArray } from 'rxjs';
@@ -522,12 +522,15 @@ export class AssetsViewComponent extends BaseComponent implements OnInit, AfterV
             panelClass: ['char-creator-dialog-box']
           })
             .afterClosed()
-            .subscribe((result:TicketDto | string) => {
-              if(result && typeof result !== "string"){ 
-                setTimeout(() => {
-                  this._notificationsService.openSnack(ESnackAlertType.SUCCESS, "On Character Created");
-                  this._refreshCustomCharacters();
-                }, 2000);
+            .subscribe((result:CharCreatorResult) => {
+              if(result){
+                if(result.success && result.ticket){
+                  setTimeout(() => {
+                    this._notificationsService.openSnack(ESnackAlertType.SUCCESS, result.message);
+                    this._refreshCustomCharacters();
+                  }, 2000);
+                }
+                else this._notificationsService.openSnack(ESnackAlertType.ERROR, result.message) 
               }
           })
         }

@@ -7,7 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ImagesService } from '../../services/images.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProviderSettingsDto } from 'src/app/modules/shared/models/images.interfaces';
-import { TicketDto } from 'src/app/core/interfaces/business/prompting.interface';
+import { CharCreatorResult, NewCollectionCharacter, TicketDto } from 'src/app/core/interfaces/business/prompting.interface';
 
 @Component({
   selector: 'app-management',
@@ -18,6 +18,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
 
   public selectedMode = signal<string>('manage-contracts');
   public loading = signal<boolean>(false);
+  public newAssets = signal<NewCollectionCharacter[]>([]);
 
   private _smartContractsService: SmartContractsService = inject(SmartContractsService);
   private _imagesService: ImagesService = inject(ImagesService);
@@ -25,7 +26,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
   private _dialog = inject(MatDialog);
   private _destroyRef = inject(DestroyRef);
 
-  private _diffusionSettings = signal<ProviderSettingsDto | null>(null);
+  public diffusionSettings = signal<ProviderSettingsDto | null>(null);
   ngOnInit(): void {
     // getFactoryCollections
     // getCurrentCharsContract
@@ -36,7 +37,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
     )
     .subscribe({
       next: settings =>{
-        this._diffusionSettings.set(settings);
+        this.diffusionSettings.set(settings);
       },
       error: error => this._notificationsService.openSnack(ESnackAlertType.WARN, `Unable to load image diffusion service. Create collections not available. Error: ${error.message}`)
     })
@@ -47,22 +48,29 @@ export class ManagementComponent extends BaseComponent implements OnInit {
   }
 
   public onCreateCharacterClick(){
-    if(!this._diffusionSettings()) return;
+    if(!this.diffusionSettings()) return;
     this._dialog.open(CharacterCreatorDialogComponent, { 
       data: {
         connectedWallet: this._smartContractsService.connectedWallet,
-        diffusionSettings: this._diffusionSettings(),
+        diffusionSettings: this.diffusionSettings(),
         isForManagement: true
       },
       panelClass: ['char-creator-dialog-box']
     })
       .afterClosed()
-      .subscribe((result:TicketDto | string) => {
-        if(result && typeof result !== "string"){ 
-          setTimeout(() => {
-            this._notificationsService.openSnack(ESnackAlertType.SUCCESS, "On new asset added");
-            //this._newCollectionAssets.update(v => [...this._newCollectionAssets(), asset]);
-          }, 2000);
+      .subscribe((result: CharCreatorResult) => {
+        if(result){ 
+          if(result.success && result.unsavedCharacter){
+            this._notificationsService.openSnack(ESnackAlertType.SUCCESS, result.message);
+            let newAsset: NewCollectionCharacter ={
+              character: result.unsavedCharacter.character,
+              base64: result.unsavedCharacter.base64,
+              price: 0.0,
+              rarity: 'UNSET'
+            }
+            this.newAssets.update(v => [...this.newAssets(), newAsset]);
+          }
+          else this._notificationsService.openSnack(ESnackAlertType.WARN, result.message);
         }
     })
   }

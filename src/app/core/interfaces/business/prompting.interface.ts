@@ -59,13 +59,19 @@ export interface RandomWorldsCharacter extends QuestCharacter{
     ambiences?: string[]
 }
 
-export interface MintCharacterRequest {
+export interface UnsavedCharacter{
+    character: RandomWorldsCharacter,
+    base64: string
+}
+export interface NewCollectionCharacter extends UnsavedCharacter{
+    price: number,
+    rarity: string
+}
+export interface MintCharacterRequest extends UnsavedCharacter {
     chainId: number,
     currency: string,
     price: string,
-    txHash: string,
-    character: RandomWorldsCharacter,
-    base64: string
+    txHash: string
 }
 
 export interface TicketDto{
@@ -85,6 +91,12 @@ export interface TicketDto{
     metaCid?: string,
     metaUri?: string,
     mintSignature?: string
+}
+export interface CharCreatorResult{
+    success: boolean,
+    message: string,
+    ticket?: TicketDto,
+    unsavedCharacter?: UnsavedCharacter
 }
 export interface NewQuestRequest{
     username:string,
