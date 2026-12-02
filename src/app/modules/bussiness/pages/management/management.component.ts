@@ -63,72 +63,91 @@ export class ManagementComponent extends BaseComponent implements OnInit {
     // if this.newCollectionData() && this.selectedAssets().len > 0 && this.selectedAssets().all(a => isValid(asset))
     // next: clear data -> newAssets = newAssets - selectedAssets (para otra coleccion si se quiere)
   }
-  public onCreateCharacterClick(){
-    if(!this.diffusionSettings()) return;
+
+  public onCollectionEdit(){
+    if(!this.newCollectionData()) return;
     this._dialog.open(NewCollectionDialogComponent, {
+          data:{ currentCollection:this.newCollectionData()},
           panelClass: ['char-creator-dialog-box']
         })
       .afterClosed()
       .subscribe((result: NewCollection) => {
         if(!result) return; 
         this.newCollectionData.set(result);
-        this._dialog.open(CharacterCreatorDialogComponent, { 
-          data: {
-            connectedWallet: this._smartContractsService.connectedWallet,
-            diffusionSettings: this.diffusionSettings(),
-            isForManagement: true
-          },
+      })
+  }
+  public onCreateCharacterClick(){
+    if(!this.diffusionSettings()) return;
+    if(!this.newCollectionData()){
+      this._dialog.open(NewCollectionDialogComponent, {
           panelClass: ['char-creator-dialog-box']
         })
-          .afterClosed()
-          .subscribe((result: CharCreatorResult) => {
-            if(result){ 
-              if(result.success && result.unsavedCharacter){
-                this._notificationsService.openSnack(ESnackAlertType.SUCCESS, result.message);
-                const collectionData = this.newCollectionData();
-                if(collectionData){
-                  let charMetadata: CharacterMetadata = {
-                    name: result.unsavedCharacter.character.name,
-                    description: result.unsavedCharacter.character.comment,
-                    image: result.unsavedCharacter.base64,
-                    profile: this._mapper.randomWorldsToCharacterProfile(result.unsavedCharacter.character),
-                    attributes: [
-                      this._mapper.rawTrait('rarity', 'UNSET'),
-                      this._mapper.rawTrait('price', 0.0)
-                    ]
-                  }
-                  charMetadata.attributes= [
-                    ...charMetadata.attributes, 
-                    charMetadata.profile.moods.map(mood => this._mapper.rawTrait("mood", mood)),
-                    charMetadata.profile.ambiences.map(ambience => this._mapper.rawTrait("ambience", ambience))
-                  ]
-                  let newAsset:CatalogueModel ={
-                    contractAddress:'NONE',
-                    collectionName: collectionData.name,
-                    collectionSymbol: collectionData.symbol,
-                    collectionDescription: collectionData.description,
-                    logoUrl: collectionData.imageb64,
-                    collectionUrl: collectionData.imageb64,
-                    maxMints: collectionData.maxMints,
-                    price: collectionData.price,
-                    name: charMetadata.name,
-                    description: charMetadata.description,
-                    mints:0,
-                    paymentTokens: [],
-                    imageEndpoint: '',
-                    fileName: '',
-                    fileExtension: '',
-                    available: true
-                  }
-                  this.newAssets.update(v => [...this.newAssets(), newAsset]);
-                }
-              }
-              else this._notificationsService.openSnack(ESnackAlertType.WARN, result.message);
+      .afterClosed()
+      .subscribe((result: NewCollection) => {
+        if(!result) return; 
+        this.newCollectionData.set(result);
+        this._openCharCreator();
+      })
+    }
+    else this._openCharCreator();
+  }
+  private _openCharCreator(){
+    if(!this.newCollectionData()) return;
+    this._dialog.open(CharacterCreatorDialogComponent, { 
+      data: {
+        connectedWallet: this._smartContractsService.connectedWallet,
+        diffusionSettings: this.diffusionSettings(),
+        isForManagement: true
+      },
+      panelClass: ['char-creator-dialog-box']
+    })
+    .afterClosed()
+    .subscribe((result: CharCreatorResult) => {
+      if(result){ 
+        if(result.success && result.unsavedCharacter){
+          this._notificationsService.openSnack(ESnackAlertType.SUCCESS, result.message);
+          const collectionData = this.newCollectionData();
+          if(collectionData){
+            let charMetadata: CharacterMetadata = {
+              name: result.unsavedCharacter.character.name,
+              description: result.unsavedCharacter.character.comment,
+              image: result.unsavedCharacter.base64,
+              profile: this._mapper.randomWorldsToCharacterProfile(result.unsavedCharacter.character),
+              attributes: [
+                this._mapper.rawTrait('rarity', 'UNSET'),
+                this._mapper.rawTrait('price', 0.0)
+              ]
             }
-        })
+            charMetadata.attributes= [
+              ...charMetadata.attributes, 
+              charMetadata.profile.moods.map(mood => this._mapper.rawTrait("mood", mood)),
+              charMetadata.profile.ambiences.map(ambience => this._mapper.rawTrait("ambience", ambience))
+            ]
+            let newAsset:CatalogueModel ={
+              contractAddress:'NONE',
+              collectionName: collectionData.name,
+              collectionSymbol: collectionData.symbol,
+              collectionDescription: collectionData.description,
+              logoUrl: collectionData.imageB64,
+              collectionUrl: collectionData.imageB64,
+              maxMints: collectionData.maxMints,
+              price: collectionData.price,
+              name: charMetadata.name,
+              description: charMetadata.description,
+              mints:0,
+              paymentTokens: [],
+              imageEndpoint: '',
+              fileName: '',
+              fileExtension: '',
+              available: true
+            }
+            this.newAssets.update(v => [...this.newAssets(), newAsset]);
+          }
+        }
+        else this._notificationsService.openSnack(ESnackAlertType.WARN, result.message);
+      }
     })
   }
-
   public onCardButtonClicked(event:NftCardClickAction){
     let asset: CatalogueModel = event.asset as CatalogueModel;
     switch(event.name){

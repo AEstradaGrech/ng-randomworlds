@@ -52,14 +52,29 @@
                 (onClickEvent)="onCreateCharacterClick()">
             </app-rounded-button>
         </div>
-         <div class="mgmt-buttons">
+         
+        @if(newCollectionData()){
+            <div class="mgmt-buttons">
+                <app-rounded-button
+                    matTooltip="Edit collection values"
+                    [matTooltipPosition]="'after'"
+                    [id]="'collection-edit'"
+                    [iconName]="'edit'"
+                    [hoverColor]="'var(--ice)'"
+                    [borderColor]="'var(--ice)'"
+                    [disabled]="loading()"
+                    (click)="onCollectionEdit()">
+                </app-rounded-button>
+            </div>
+        }
+        <div class="mgmt-buttons">
             <app-rounded-button 
                 matTooltip="Save new collection"
                 [matTooltipPosition]="'after'"
                 [id]="'save-col'"
                 [iconName]="'done_all'"
-                [hoverColor]="'var(--ice)'"
-                [borderColor]="'var(--ice)'"
+                [hoverColor]="'var(--danger)'"
+                [borderColor]="'var(--danger)'"
                 [disabled]="loading() || !canSaveCollection()"
                 (onClickEvent)="onCreateCharacterClick()">
             </app-rounded-button>

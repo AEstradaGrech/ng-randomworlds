@@ -101,7 +101,7 @@
     <app-squared-button class="submit-btn"
                 [text]="'SUBMIT'",
                 [loading]="false"
-                [disable]="canSubmit || isLoading()"
+                [disable]="!canSubmit || isLoading()"
                 [config]="squaredButtonConfig"
                 (onClick)="onSubmit()">
               </app-squared-button>

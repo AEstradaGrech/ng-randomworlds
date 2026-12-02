@@ -81,7 +81,7 @@ export interface NewCollection{
     name:string,
     symbol: string,
     description:string,
-    imageb64:string,
+    imageB64:string,
     maxMints: number,
     price:number
 }

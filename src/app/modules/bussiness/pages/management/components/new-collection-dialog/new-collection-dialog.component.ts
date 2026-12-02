@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { AfterViewInit, Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { DomSanitizer } from '@angular/platform-browser';
 import { catchError, EMPTY, finalize, map, Observable, switchMap } from 'rxjs';
 import { appSquaredButton } from 'src/app/core/constants/configs/squared-button';
@@ -18,7 +18,7 @@ import { GenerateImageRequest, ProviderSettingsDto } from 'src/app/modules/share
   styleUrl: './new-collection-dialog.component.scss'
 })
 export class NewCollectionDialogComponent extends BaseComponent implements OnInit{
-  
+  data = inject(MAT_DIALOG_DATA);
   public squaredButtonConfig: SquaredButtonConfig = appSquaredButton;
   public collectionLogo = signal<any>('./assets/images/MetamaskIconBrown.png');
   public isCommentOpen = signal<boolean>(false);
@@ -58,7 +58,16 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
   ngOnInit(): void {
     if(this.collectionLogo().startsWith('./assets'))
       this._defaultImageToBase64('assets/images/MetamaskIconBrown.png');
-
+    if(this.data && this.data.currentCollection){
+      this.collectionName = this.data.currentCollection.name;
+      this.collectionSymbol = this.data.currentCollection.symbol;
+      this.collectionDescription = this.data.currentCollection.description;
+      this.maxMints = this.data.currentCollection.maxMints;
+      this.defaultPrice = this.data.currentCollection.price;
+      this._imageIdx = 1;
+      this._base64Images.set(this._imageIdx, this.data.currentCollection.imageB64);
+      this.collectionLogo.set(this._sanitizer.bypassSecurityTrustResourceUrl(`data:image/png;base64,${this.data.currentCollection.imageB64}`));
+    }
     this._imagesService.getProviderSettings().pipe(
       switchMap(res => this._getLogoGeneratorPrompt$()
         .pipe(
@@ -92,7 +101,7 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
     this.collectionDescription = this.collectionDescription.trim();
     this.collectionSymbol = this.collectionSymbol.trim();
 
-    if(this.collectionName){
+    if(this.collectionName === ''){
       this._notificationsService.push('Collection must have at least a name');
       return;
     }
@@ -103,7 +112,7 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
       description: this.collectionDescription,
       price: this.defaultPrice,
       maxMints: this.maxMints,
-      imageb64: base64
+      imageB64: base64
     };
 
     this._dialogRef.close(newCollection);
