@@ -38,13 +38,16 @@
 
 .collection-image{
     display: flex;
-    max-height: 250px;
-    max-width: 380px;
+    max-height: 290px;
+    max-width: 390px;
+     border-radius: 15px;
     img {
         inset: 0;
         width: 100%;
         height: 100%;
-        object-fit: cover;         
+        object-fit: cover;  
+        border-radius: 15px;
+        padding: 8px;       
     }
 }
 

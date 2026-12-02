@@ -40,6 +40,8 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
   private _imagesService: ImagesService = inject(ImagesService);
   private _diffusionSettings = signal<ProviderSettingsDto | null>(null); 
   private _defaultLogoPrompt!:string;
+  public currentLogoPrompt!:string;
+
   @ViewChild('commentbox') commentbox!: ElementRef<HTMLTextAreaElement>;
 
   public get canSubmit():boolean{
@@ -61,7 +63,8 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
       switchMap(res => this._getLogoGeneratorPrompt$()
         .pipe(
           map(prompt => {
-            this._defaultLogoPrompt = prompt;
+            this._defaultLogoPrompt = prompt.trim();
+            this.currentLogoPrompt = this._defaultLogoPrompt;
             return res;
           })
         )
@@ -110,17 +113,11 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
   }
   public onImageEditComment(){
     this.isCommentOpen.set(!this.isCommentOpen());
-    if(this.isCommentOpen()){
-      setTimeout(() => {
-        if(this.commentbox.nativeElement.value.trim() === '')
-          this.commentbox.nativeElement.value = this._defaultLogoPrompt;
-      }, 200)
-    }
+    
   }
   public onGenerateLogo(){
-    let logoPrompt = this.commentbox.nativeElement.value;
-    logoPrompt = logoPrompt.trim();
-    if(logoPrompt === ''){
+    this.currentLogoPrompt = this.currentLogoPrompt.trim();
+    if(this.currentLogoPrompt === ''){
       this._notificationsService.openSnack(ESnackAlertType.WARN, 'No prompt has been provided to generate the logo image');
       return;
     }
@@ -128,7 +125,7 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
       name:'chartest',
       diffuser_name: this._diffusionSettings()?.current_integration_settings.current_model ?? '',
       tag: '',
-      prompt: logoPrompt,
+      prompt: this.currentLogoPrompt,
       height: 512,
       width: 512,
       guidance: 8.5,

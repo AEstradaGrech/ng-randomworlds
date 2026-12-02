@@ -84,7 +84,7 @@
             [style.font-size]="'16px'" 
             [style.--chatbox-color]="'rgb(0 0 0 / 68%)'">
             <label>Logo generation instruction</label>
-            <textarea #commentbox
+            <textarea #commentbox [(ngModel)]="currentLogoPrompt"
                 class="preferences-textarea"
                 [style.color]="'var(--teal)'"
                 matInput
