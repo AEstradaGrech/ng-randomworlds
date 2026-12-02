@@ -160,8 +160,8 @@ private getDefaultCurrencyTitle() : string {
     if(!this.data.diffusionSettings) this._dialogRef.close();
     this.isForManagement = this.data.isForManagement ?? false;
     this.diffusionSettings = this.data.diffusionSettings;
-    
-    this._notificationsService.openSnack(ESnackAlertType.WARN, `Diffusion Settings: ${this.diffusionSettings.current_integration_settings.name}/${this.diffusionSettings.current_integration_settings.current_model}`, false, 3000);
+    console.log('on Char Creator init');
+    this._notificationsService.push(`Diffusion Settings: ${this.diffusionSettings.current_integration_settings.name}/${this.diffusionSettings.current_integration_settings.current_model}`, 3000, 'bottom');
     this.onContractLoaded.pipe(
       filter(() => !!this._connectedWallet),
       switchMap(address => 
@@ -213,7 +213,7 @@ private getDefaultCurrencyTitle() : string {
       ).subscribe({
         next: cat => {
           this._charsContractInfo = cat;
-          this._notificationsService.push(`Current Characters contract: ${cat.name}`, 5000);
+          this._notificationsService.push(`Current Characters contract: ${cat.name}`, 5000, 'bottom');
           this.selectedCurrency.update(v => 'ETH');
           this.onContractLoaded.emit(cat.contractAddress);
         },
@@ -305,7 +305,7 @@ private getDefaultCurrencyTitle() : string {
     const wordsSetup$ = defer(() => this._setupWordsWordsToken(contractAddress)).pipe(
       tap(details => {
         if(details && details.tokenContract === this._paymentTokens.get(contractAddress)?.tokenContract){
-          this._notificationsService.push('WORDS token enabled', 3000);
+          this._notificationsService.push('WORDS token enabled', 3000, 'bottom');
         }
       }),
       switchMap((details): Observable<WordsToken | null> => {
@@ -357,7 +357,7 @@ private getDefaultCurrencyTitle() : string {
   public canDropElement = (): boolean => this.selectedAmbiences.length + this.selectedMoods.length < 6;
   
   public notifyDropFail(baseMessage:string){
-    this._notificationsService.openSnack(ESnackAlertType.WARN, `${baseMessage}. You have already selected 6 moods and ambiences`, false, 5000);
+    this._notificationsService.openSnack(ESnackAlertType.WARN, `${baseMessage}. You have already selected 5 moods and ambiences`, false, 5000);
   }
 
   onSelectedTokenChange(event: string){
@@ -686,10 +686,10 @@ private getDefaultCurrencyTitle() : string {
   private _displayTabChangeAlerts(tabLabel: string){
     switch(tabLabel){
       case("Ambiences"):
-        this._notificationsService.openSnack(ESnackAlertType.SUCCESS, 'Select at least one AMBIENCE style and up to six (counting up the MOODS too)');  
+        this._notificationsService.openSnack(ESnackAlertType.SUCCESS, 'Select at least one AMBIENCE style and up to five (counting up the MOODS too)');  
       break;
       case("Moods"):
-        this._notificationsService.openSnack(ESnackAlertType.SUCCESS, 'Select at least one MOOD style and up to six (counting up the AMBIENCES too)');
+        this._notificationsService.openSnack(ESnackAlertType.SUCCESS, 'Select at least one MOOD style and up to five (counting up the AMBIENCES too)');
         break;
       case("Character"):
         if(this.selectedAmbiences.length == 0 && this.selectedMoods.length == 0){

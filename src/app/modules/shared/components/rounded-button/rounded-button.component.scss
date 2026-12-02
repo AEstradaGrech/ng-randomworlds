@@ -20,6 +20,12 @@
     }
     
 }
+.selected{
+        background-color: var(--btn-hover);
+      .btn-icon{
+        color: var(--btn-color) ;
+      }
+    }
 .btn-icon{
     display: contents;
     color: var(--icon-color);

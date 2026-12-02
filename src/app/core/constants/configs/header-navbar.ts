@@ -2,7 +2,7 @@ import { NavBarTab } from "../../../modules/shared/components/tabs-nav-bar/nav-b
 
 export const mainNavBarConfig = [
     new NavBarTab('Play', 'randomworlds/home', false),
-    new NavBarTab('Chat', 'auth/login', false),
+    new NavBarTab('Management', 'randomworlds/management', false),
     new NavBarTab('Assets', 'randomworlds/assets', false),
     new NavBarTab('Marketplace', 'randomworlds/marketplace', false)
 ]

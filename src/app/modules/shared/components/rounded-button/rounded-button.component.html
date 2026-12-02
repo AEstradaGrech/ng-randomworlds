@@ -18,7 +18,7 @@
     [matBadgePosition]="badgeConfig.position"
     [matBadgeHidden]="hiddenBadge()"
     [disabled]="disabled"
-    [ngClass]="{'disabled-btn': disabled }">
+    [ngClass]="{'disabled-btn': disabled, 'selected': selected }">
     @if(disabled && withSpinner){
         <mat-spinner diameter="20"></mat-spinner>
     }

@@ -15,6 +15,7 @@ import { NanToNumPipe } from '../shared/pipes/nan-to-num.pipe';
 import { ValueToNanCasePipe } from '../shared/pipes/val-to-nan.pipe';
 import { AssetsViewComponent } from './pages/assets-view/assets-view.component';
 import { CharacterCreatorDialogComponent } from './pages/assets-view/components/character-creator-dialog/character-creator-dialog.component';
+import { ManagementComponent } from './pages/management/management.component';
 
 
 @NgModule({
@@ -29,7 +30,8 @@ import { CharacterCreatorDialogComponent } from './pages/assets-view/components/
         NanToNumPipe,
         ValueToNanCasePipe,
         AssetsViewComponent,
-        CharacterCreatorDialogComponent
+        CharacterCreatorDialogComponent,
+        ManagementComponent
     ],
     imports:[
         CommonModule,

@@ -16,3 +16,13 @@ export interface TxError{
     error:any,
     receipt?:any
 }
+
+export interface AppContract{
+    name:string,
+    owner:string,
+    type:string, //Factory | Collection | Game | Traits | Coin
+    address:string,
+    description:string,
+    logo:string,
+    symbol?:string,
+}

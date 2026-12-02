@@ -15,6 +15,7 @@ export class RoundedButtonComponent implements OnInit, OnChanges {
   @Input() iconColor: string | undefined;
   @Input() withSpinner: boolean = false;
   @Input() badgeValue!: number | null;
+  @Input() selected: boolean = false;
   @Input() disabled: boolean = false;
   @Input() hoverColor: string = 'var(--primary-btn-hover)';
   @Input() backgroundColor: string = 'var(--primary-btn-color)';

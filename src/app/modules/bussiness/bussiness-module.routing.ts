@@ -7,6 +7,7 @@ import { QuestViewComponent } from "./pages/quest-view/quest-view.component";
 import { MarketplaceComponent } from "./pages/marketplace/marketplace.component";
 import { AssetsViewComponent } from "./pages/assets-view/assets-view.component";
 import { hasAssetsGuard } from "./guards/assets.guard";
+import { ManagementComponent } from "./pages/management/management.component";
 
 const routes: Routes =[
     {
@@ -17,6 +18,10 @@ const routes: Routes =[
     {
         path: 'home',
         component: HomeComponent
+    },
+    {
+        path: 'management',
+        component: ManagementComponent
     },
     {
         path: 'character/select',

@@ -1,0 +1,71 @@
+<app-shell [visualization]="'row'">
+  <ng-container class="upper-buttons-l">
+    <!-- @if(dashboardItems.length > 0){
+        <app-rounded-button
+            matTooltip="Change screen visualization"
+            [matTooltipPosition]="'after'"
+            [id]="'view-type'"
+            [iconName]="'select_all'"
+            [hoverColor]="'var(--primary-btn-hover)'"
+            [borderColor]="'var(--primary-btn-border)'"
+            [disabled]="loading"
+            (onClickEvent)="switchVisualization()">
+        </app-rounded-button>
+    } -->
+        <div class="mgmt-buttons">
+        <app-rounded-button class="mgmt-buttons"
+            matTooltip="Review and manage the deployed app contracts"
+            [matTooltipPosition]="'after'"
+            [id]="'manage'"
+            [iconName]="'dashboard'"
+            [selected]="selectedMode() === 'manage-contracts'"
+            [hoverColor]="'var(--teal)'"
+            [borderColor]="'var(--teal)'"
+            [disabled]="loading()"
+            (onClickEvent)="onModeSelected('manage-contracts')">
+        </app-rounded-button>
+        </div>
+         <div class="mgmt-buttons">
+        <app-rounded-button 
+            matTooltip="Create a assets for a new collection"
+            [matTooltipPosition]="'after'"
+            [id]="'create'"
+            [iconName]="'my_library_add'"
+            [selected]="selectedMode() ==='create-collection'"
+            [hoverColor]="'var(--teal)'"
+            [borderColor]="'var(--teal)'"
+            [disabled]="loading()"
+            (onClickEvent)="onModeSelected('create-collection')">
+        </app-rounded-button>    
+        </div>
+        
+    @if(selectedMode() === 'create-collection'){
+         <div class="mgmt-buttons">
+            <app-rounded-button 
+            matTooltip="Generate character for new collection"
+            [matTooltipPosition]="'after'"
+            [id]="'generate-char'"
+            [iconName]="'android'"
+            [hoverColor]="'var(--fuchsia)'"
+            [borderColor]="'var(--fuchsia)'"
+            [disabled]="loading()"
+            (onClickEvent)="onCreateCharacterClick()">
+        </app-rounded-button>
+        </div>
+    }
+    <!-- IF IS MANAGEMENT VIEW -->
+     <!-- CARDS CON CONTRATOS = ContractCard (name, type, address, algun logo guapo | el de coleccion, y botones con acciones en un lateral o abajo)--> 
+      <!-- SI ES UNA CARTA DE COLLECTION -> BOTON DE NUEVA COLECCION = AppShell con CharCreator -> se añaden a view y boton de submit = DB + EditBtn en CharCard (precio, rareza, maxmints) -->
+       <!-- V2 -> deploy contract-->   
+  </ng-container>
+  <ng-container class="shell-content">
+    
+  </ng-container>
+</app-shell>
+<ng-template>
+    <mat-card>
+
+    </mat-card>
+</ng-template>
+
+

@@ -20,16 +20,23 @@ export class DragAndDropComponent {
       if (event.previousContainer === event.container) {
         moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
       } else {
-        if(validateDrop && this.dropValidationFn && !this.dropValidationFn()) {
-          this.onDropValidationFail.emit('Drop validation fail');
-          return;
-        };
         transferArrayItem(
           event.previousContainer.data,
           event.container.data,
           event.previousIndex,
           event.currentIndex,
         );
+        if(validateDrop && this.dropValidationFn && !this.dropValidationFn()) {
+          this.onDropValidationFail.emit('Drop validation fail');
+          transferArrayItem(
+            event.container.data,
+            event.previousContainer.data,
+            event.currentIndex,
+            event.previousIndex,
+          );
+          return;
+        };
+        
       }
     }
 }
