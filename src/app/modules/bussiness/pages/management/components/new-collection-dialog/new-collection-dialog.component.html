@@ -4,27 +4,27 @@
         <div class="inputs-row">
             <mat-form-field class="dialog-input">
             <label>Name</label>
-                <input matInput type="text">
+                <input matInput type="text" [(ngModel)]="collectionName">
             </mat-form-field>
             <mat-form-field class="dialog-input">
             <label>Symbol</label>
-                <input matInput type="text">
+                <input matInput type="text" [(ngModel)]="collectionSymbol">
             </mat-form-field>
         </div>
         <div class="inputs-row">
             <mat-form-field class="dialog-input single-input">
                 <label>Description</label>
-                <input matInput type="text">
+                <input matInput type="text" [(ngModel)]="collectionDescription">
             </mat-form-field>    
         </div>
         <div class="inputs-row">
             <mat-form-field class="dialog-input">
                 <label>Max Mints</label>
-                <input matInput type="number"  min="0" placeholder="Leave empty to enable unlimited mints">
+                <input matInput type="number" [(ngModel)]="maxMints"  min="0" placeholder="Leave empty to enable unlimited mints">
             </mat-form-field>
             <mat-form-field class="dialog-input">
                 <label>Default Price</label>
-                <input matInput type="number" step="0.001" min="0" placeholder="Enter value in ETH" >
+                <input matInput type="number" [(ngModel)]="defaultPrice" step="0.001" min="0" placeholder="Enter value in ETH" >
             </mat-form-field>
         </div>
     </div>
@@ -33,21 +33,43 @@
             <img [src]="collectionLogo()" [alt]="'Logo for the collection'">
         </figure>
         <div class="image-controls">
-            <app-rounded-button
-                [id]="'image-comment'"
-                [iconName]="'receipt'"
-                [hoverColor]="'var(--ice)'"
-                [borderColor]="'var(--ice)'"
-                [disabled]="false"
-                (click)="onImageEditComment()">
-            </app-rounded-button>
-            <app-rounded-button
-                [id]="'generate-image'"
-                [iconName]="'refresh'"
-                [hoverColor]="'var(--primary-btn-hover)'"
-                [borderColor]="'var(--primary-btn-border)'"
-                [disabled]="false">
-            </app-rounded-button>
+            @if(canSkipImage){
+                <div class="skip-btns">
+                    <app-rounded-button 
+                        [id]="'skip_img_l'"
+                        [iconName]="'keyboard_arrow_left'"
+                        [hoverColor]="'var(--fuchsia)'"
+                        [borderColor]="'var(--fuchsia)'"
+                        [disabled]="isLoading()"
+                        (click)="$event.stopPropagation();onSkipImage(true)">
+                    </app-rounded-button>
+                    <app-rounded-button 
+                        [id]="'skip_img_r'"
+                        [iconName]="'keyboard_arrow_right'"
+                        [hoverColor]="'var(--fuchsia)'"
+                        [borderColor]="'var(--fuchsia)'"
+                        [disabled]="isLoading()"
+                        (click)="$event.stopPropagation();onSkipImage(false)">
+                    </app-rounded-button>
+                </div>
+            }
+            <div class="generate-btns">
+                <app-rounded-button 
+                    [id]="'image-comment'"
+                    [iconName]="'receipt'"
+                    [hoverColor]="'var(--ice)'"
+                    [borderColor]="'var(--ice)'"
+                    [disabled]="isLoading()"
+                    (click)="onImageEditComment()">
+                </app-rounded-button>
+                <app-rounded-button
+                    [id]="'generate-image'"
+                    [iconName]="'refresh'"
+                    [hoverColor]="'var(--primary-btn-hover)'"
+                    [borderColor]="'var(--primary-btn-border)'"
+                    [withSpinner]="isLoading()">
+                </app-rounded-button>
+            </div>
         </div>
     </div>
     
@@ -55,17 +77,28 @@
 </mat-card-content>
 @if(isCommentOpen()){
     <div class="inputs-row comment-input">
-        <mat-form-field class="dialog-input single-input">
+        <mat-form-field class="comment-screen dialog-input single-input" 
+            [style.font-size]="'16px'" 
+            [style.--chatbox-color]="'rgb(0 0 0 / 68%)'">
             <label>Logo generation instruction</label>
-            <input matInput type="text">
-        </mat-form-field>    
+            <textarea #commentbox
+                class="preferences-textarea"
+                [style.color]="'var(--teal)'"
+                matInput
+                cdkTextareaAutosize
+                #autosize="cdkTextareaAutosize"
+                [readonly]="false"
+                [disabled]="isLoading()"
+                [style.margin-top]="'10px'">
+            </textarea>
+        </mat-form-field>
     </div>
 }
  <mat-card-actions class="card-footer">
     <app-squared-button class="submit-btn"
                 [text]="'SUBMIT'",
                 [loading]="false"
-                [disable]="false"
+                [disable]="canSubmit || isLoading()"
                 [config]="squaredButtonConfig"
                 (onClick)="onSubmit()">
               </app-squared-button>

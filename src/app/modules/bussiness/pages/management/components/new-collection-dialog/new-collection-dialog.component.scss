@@ -19,10 +19,23 @@
     flex-direction: column;
     .image-controls{
         display: inherit;
+        flex-direction: row;
         justify-content: end;
-        margin-right: 50px;
+        margin-right: 45px;
+        .skip-btns{
+            display: flex;
+            flex-direction: row;
+            margin-right: 30px;
+        }
+        .generate-btns{
+            
+            display: flex;
+            flex-direction: row;
+
+        }
     }
 }
+
 .collection-image{
     display: flex;
     max-height: 250px;
@@ -42,4 +55,10 @@
 }
 .submit-btn{
     width: 20%;
+}
+
+.comment-screen{
+  background-color: var(--chabox-color);
+  color: var(--font-color);
+  width: 100%;
 }
