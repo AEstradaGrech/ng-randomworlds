@@ -1,13 +1,20 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, EventEmitter, inject, OnInit, signal } from '@angular/core';
 import { SmartContractsService } from '../../services/smart-contracts.service';
 import { CharacterCreatorDialogComponent } from '../assets-view/components/character-creator-dialog/character-creator-dialog.component';
-import { ESnackAlertType } from 'src/app/modules/shared/models/common-enums';
+import { EAppButtons, ESnackAlertType } from 'src/app/modules/shared/models/common-enums';
 import { BaseComponent } from 'src/app/modules/shared/components/base.component';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ImagesService } from '../../services/images.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProviderSettingsDto } from 'src/app/modules/shared/models/images.interfaces';
-import { CharCreatorResult, NewCollectionCharacter, TicketDto } from 'src/app/core/interfaces/business/prompting.interface';
+import { CharCreatorResult, NewCollection, NewCollectionCharacter } from 'src/app/core/interfaces/business/prompting.interface';
+import { NewCollectionDialogComponent } from './components/new-collection-dialog/new-collection-dialog.component';
+import { CatalogueModel, CharacterMetadata } from 'src/app/core/interfaces/business/smart-contract.interface';
+import { AssetsMappingService } from '../../services/assets-mapping.service';
+import { CHAR_DETAIL_DIALOG_SIZE, CharDetailDialogComponent } from '../char-detail-dialog/char-detail-dialog.component';
+import { AssetCardButtonState, NftCardClickAction } from 'src/app/modules/shared/models/common-interfaces';
+import { AssetEditorDialogComponent } from './components/asset-editor-dialog/asset-editor-dialog.component';
+import { managementNftCardButtons } from 'src/app/core/constants/configs/nft-card';
 
 @Component({
   selector: 'app-management',
@@ -16,13 +23,19 @@ import { CharCreatorResult, NewCollectionCharacter, TicketDto } from 'src/app/co
 })
 export class ManagementComponent extends BaseComponent implements OnInit {
 
+  public nftCardButtonsConfig = managementNftCardButtons;
   public selectedMode = signal<string>('manage-contracts');
   public loading = signal<boolean>(false);
-  public newAssets = signal<NewCollectionCharacter[]>([]);
-
+  public newCollectionData = signal<NewCollection | null>(null);
+  public newAssets = signal<CatalogueModel[]>([]);
+  public selectedAssets = signal<CatalogueModel[]>([]);
+  public onCardBtnChange: EventEmitter<AssetCardButtonState> = new EventEmitter<AssetCardButtonState>();
+  public canSaveCollection = computed(() => {
+    return this.newAssets().length > 0; // && this.newCollectionData() && allAssetsValid (this.newAssets.all(a => a.attributes.find(x => x.price > 0) && a.attributes.find(x => x.rarity !== 'UNSET')))
+  })
   private _smartContractsService: SmartContractsService = inject(SmartContractsService);
   private _imagesService: ImagesService = inject(ImagesService);
-
+  private _mapper: AssetsMappingService = inject(AssetsMappingService);
   private _dialog = inject(MatDialog);
   private _destroyRef = inject(DestroyRef);
 
@@ -46,32 +59,104 @@ export class ManagementComponent extends BaseComponent implements OnInit {
   public onModeSelected(mode:string){
     this.selectedMode.set(mode);
   }
-
+  public onSaveCollection(){
+    // if this.newCollectionData() && this.selectedAssets().len > 0 && this.selectedAssets().all(a => isValid(asset))
+    // next: clear data -> newAssets = newAssets - selectedAssets (para otra coleccion si se quiere)
+  }
   public onCreateCharacterClick(){
     if(!this.diffusionSettings()) return;
-    this._dialog.open(CharacterCreatorDialogComponent, { 
-      data: {
-        connectedWallet: this._smartContractsService.connectedWallet,
-        diffusionSettings: this.diffusionSettings(),
-        isForManagement: true
-      },
-      panelClass: ['char-creator-dialog-box']
-    })
+    this._dialog.open(NewCollectionDialogComponent)
       .afterClosed()
-      .subscribe((result: CharCreatorResult) => {
-        if(result){ 
-          if(result.success && result.unsavedCharacter){
-            this._notificationsService.openSnack(ESnackAlertType.SUCCESS, result.message);
-            let newAsset: NewCollectionCharacter ={
-              character: result.unsavedCharacter.character,
-              base64: result.unsavedCharacter.base64,
-              price: 0.0,
-              rarity: 'UNSET'
+      .subscribe((result: NewCollection) => {
+        if(!result) return; 
+        this.newCollectionData.set(result);
+        this._dialog.open(CharacterCreatorDialogComponent, { 
+          data: {
+            connectedWallet: this._smartContractsService.connectedWallet,
+            diffusionSettings: this.diffusionSettings(),
+            isForManagement: true
+          },
+          panelClass: ['char-creator-dialog-box']
+        })
+          .afterClosed()
+          .subscribe((result: CharCreatorResult) => {
+            if(result){ 
+              if(result.success && result.unsavedCharacter){
+                this._notificationsService.openSnack(ESnackAlertType.SUCCESS, result.message);
+                const collectionData = this.newCollectionData();
+                if(collectionData){
+                  let charMetadata: CharacterMetadata = {
+                    name: result.unsavedCharacter.character.name,
+                    description: result.unsavedCharacter.character.comment,
+                    image: result.unsavedCharacter.base64,
+                    profile: this._mapper.randomWorldsToCharacterProfile(result.unsavedCharacter.character),
+                    attributes: [
+                      this._mapper.rawTrait('rarity', 'UNSET'),
+                      this._mapper.rawTrait('price', 0.0)
+                    ]
+                  }
+                  charMetadata.attributes= [
+                    ...charMetadata.attributes, 
+                    charMetadata.profile.moods.map(mood => this._mapper.rawTrait("mood", mood)),
+                    charMetadata.profile.ambiences.map(ambience => this._mapper.rawTrait("ambience", ambience))
+                  ]
+                  let newAsset:CatalogueModel ={
+                    contractAddress:'NONE',
+                    collectionName: collectionData.name,
+                    collectionSymbol: collectionData.symbol,
+                    collectionDescription: collectionData.description,
+                    logoUrl: collectionData.imageb64,
+                    collectionUrl: collectionData.imageb64,
+                    maxMints: collectionData.maxMints,
+                    price: collectionData.price,
+                    name: charMetadata.name,
+                    description: charMetadata.description,
+                    mints:0,
+                    paymentTokens: [],
+                    imageEndpoint: '',
+                    fileName: '',
+                    fileExtension: '',
+                    available: true
+                  }
+                  this.newAssets.update(v => [...this.newAssets(), newAsset]);
+                }
+              }
+              else this._notificationsService.openSnack(ESnackAlertType.WARN, result.message);
             }
-            this.newAssets.update(v => [...this.newAssets(), newAsset]);
-          }
-          else this._notificationsService.openSnack(ESnackAlertType.WARN, result.message);
-        }
+        })
     })
   }
+
+  public onCardButtonClicked(event:NftCardClickAction){
+    let asset: CatalogueModel = event.asset as CatalogueModel;
+    switch(event.name){
+      case EAppButtons.EDIT_ASSET:
+        this.onAssetSelect(asset, true);
+        break;
+      case EAppButtons.VIEW:
+        this.onAssetSelect(asset, false);
+        break;
+      case EAppButtons.REMOVE:
+        this.newAssets.update(assets => [...assets.filter(a => (a as CatalogueModel).name === asset.name)]);
+        this.selectedAssets.update(assets => [...assets.filter(a => (a as CatalogueModel).name === asset.name)])
+        break;
+      case EAppButtons.SELECT:
+        if(!this.selectedAssets().some(x => x.name === asset.name)){
+          this.selectedAssets().push(asset);
+          this.onCardBtnChange.emit({buttonId: EAppButtons.SELECT, selected: true, contract: asset.contractAddress, tokenId: `${asset.name}`});
+        }
+
+        break;
+    }
+  }
+  public onAssetSelect(model:CatalogueModel, isEdit: boolean){
+      let cfg = new MatDialogConfig();
+      cfg.data = isEdit ? {model:model} :{model:model, showContractData:true}
+      Object.assign(cfg, CHAR_DETAIL_DIALOG_SIZE);
+      if(isEdit){
+        this._dialog.open(AssetEditorDialogComponent, cfg)
+      }
+      else this._dialog.open(CharDetailDialogComponent, cfg)
+    }
+  
 }

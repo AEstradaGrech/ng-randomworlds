@@ -6,7 +6,9 @@ export enum EAppButtons{
     SKIP_L = 'skip-l',
     SKIP_R = 'skip-r',
     VIEW_COLLECTION = 'assignment',
-    ALL_BUTTONS = 'all-buttons'
+    ALL_BUTTONS = 'all-buttons',
+    EDIT_ASSET = 'edit-asset',
+    REMOVE = 'remove'
 }
 
 export enum ESnackAlertType {

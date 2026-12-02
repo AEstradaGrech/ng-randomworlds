@@ -31,6 +31,33 @@ export const marketplaceNftCardButtons: RoundedButtonConfig[] = [
     }
 ]
 
+export const managementNftCardButtons: RoundedButtonConfig[] = [
+    {
+        id: EAppButtons.VIEW,
+        iconName: 'visibility',
+        color: 'var(--teal)',
+        hoverColor: 'var(--ice)',
+        borderColor: 'var(--ice)',
+        withSpinner: false
+    },
+    {
+        id: EAppButtons.REMOVE,
+        iconName: 'delete',
+        color: 'var(--primary-btn-color)',
+        hoverColor: 'var(--danger)',
+        borderColor: 'var(--danger)',
+        withSpinner: false
+    },
+    {
+        id: EAppButtons.SELECT,
+        iconName: 'check',
+        color: 'var(--primary-btn-color)',
+        hoverColor: 'var(--teal)',
+        borderColor: 'var(--teal)',
+        withSpinner: false
+    }
+]
+
 export const defaultButtonBadge: MatBadgeConfig = {
     position: 'after',
     size: 'small',

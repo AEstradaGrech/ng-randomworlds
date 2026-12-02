@@ -42,15 +42,27 @@
     @if(selectedMode() === 'create-collection' && diffusionSettings()){
          <div class="mgmt-buttons">
             <app-rounded-button 
-            matTooltip="Generate character for new collection"
-            [matTooltipPosition]="'after'"
-            [id]="'generate-char'"
-            [iconName]="'android'"
-            [hoverColor]="'var(--fuchsia)'"
-            [borderColor]="'var(--fuchsia)'"
-            [disabled]="loading()"
-            (onClickEvent)="onCreateCharacterClick()">
-        </app-rounded-button>
+                matTooltip="Generate character for new collection"
+                [matTooltipPosition]="'after'"
+                [id]="'generate-char'"
+                [iconName]="'android'"
+                [hoverColor]="'var(--fuchsia)'"
+                [borderColor]="'var(--fuchsia)'"
+                [disabled]="loading()"
+                (onClickEvent)="onCreateCharacterClick()">
+            </app-rounded-button>
+        </div>
+         <div class="mgmt-buttons">
+            <app-rounded-button 
+                matTooltip="Save new collection"
+                [matTooltipPosition]="'after'"
+                [id]="'save-col'"
+                [iconName]="'done_all'"
+                [hoverColor]="'var(--ice)'"
+                [borderColor]="'var(--ice)'"
+                [disabled]="loading() || !canSaveCollection()"
+                (onClickEvent)="onCreateCharacterClick()">
+            </app-rounded-button>
         </div>
     }
     <!-- IF IS MANAGEMENT VIEW -->
@@ -59,7 +71,27 @@
        <!-- V2 -> deploy contract-->   
   </ng-container>
   <ng-container class="shell-content">
-    
+    @if(selectedMode() === 'create-collection'){
+        @for(asset of newAssets(); track asset){
+            <app-nft-card 
+                [model]="asset" 
+                [cardButtons]="nftCardButtonsConfig"
+                [disabled]="loading()"
+                [onBtnStateChange]="onCardBtnChange"
+                (onCardButtonClick)="onCardButtonClicked($event)"
+                >
+                <ng-container class="projected-buttons">
+                    <app-rounded-button
+                        [id]="'asset-edit'"
+                        [iconName]="'edit'"
+                        [hoverColor]="'var(--primary-btn-hover)'"
+                        [borderColor]="'var(--primary-btn-border)'"
+                        [disabled]="loading()">
+                    </app-rounded-button>
+                </ng-container>
+            </app-nft-card>
+        }
+    }
   </ng-container>
 </app-shell>
 <ng-template>

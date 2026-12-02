@@ -59,6 +59,10 @@ export interface RandomWorldsCharacter extends QuestCharacter{
     ambiences?: string[]
 }
 
+export interface AssetTrait{
+    traitType:string,
+    value:any
+}
 export interface UnsavedCharacter{
     character: RandomWorldsCharacter,
     base64: string
@@ -73,7 +77,14 @@ export interface MintCharacterRequest extends UnsavedCharacter {
     price: string,
     txHash: string
 }
-
+export interface NewCollection{
+    name:string,
+    symbol: string,
+    description:string,
+    imageb64:string,
+    maxMints: number,
+    price:number
+}
 export interface TicketDto{
     id?:string,
     txHash?: string,

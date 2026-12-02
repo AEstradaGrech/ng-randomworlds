@@ -16,6 +16,8 @@ import { ValueToNanCasePipe } from '../shared/pipes/val-to-nan.pipe';
 import { AssetsViewComponent } from './pages/assets-view/assets-view.component';
 import { CharacterCreatorDialogComponent } from './pages/assets-view/components/character-creator-dialog/character-creator-dialog.component';
 import { ManagementComponent } from './pages/management/management.component';
+import { NewCollectionDialogComponent } from './pages/management/components/new-collection-dialog/new-collection-dialog.component';
+import { AssetEditorDialogComponent } from './pages/management/components/asset-editor-dialog/asset-editor-dialog.component';
 
 
 @NgModule({
@@ -31,7 +33,9 @@ import { ManagementComponent } from './pages/management/management.component';
         ValueToNanCasePipe,
         AssetsViewComponent,
         CharacterCreatorDialogComponent,
-        ManagementComponent
+        ManagementComponent,
+        NewCollectionDialogComponent,
+        AssetEditorDialogComponent
     ],
     imports:[
         CommonModule,

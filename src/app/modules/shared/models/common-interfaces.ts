@@ -56,7 +56,8 @@ export interface RoundedButtonConfig {
     iconName: string,
     iconColor?: string,
     withSpinner: boolean,
-    disabled?: boolean
+    disabled?: boolean,
+    selected?: boolean
 }
 
 
@@ -76,6 +77,7 @@ export interface AssetCardButtonState {
   contract: string,
   tokenId: string,
   buttonId: EAppButtons,
-  disabled: boolean,
-  loading?: boolean
+  disabled?: boolean,
+  loading?: boolean,
+  selected?: boolean
 }

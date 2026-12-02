@@ -20,6 +20,7 @@
             [borderColor]="btn.borderColor"
             [withSpinner]="btn.withSpinner"
             [disabled]="disabled || btn.disabled ?? false"
+            [selected]="btn.selected ?? false"
             (onClickEvent)="onButtonClick($event)">
             </app-rounded-button>
         }

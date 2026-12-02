@@ -60,6 +60,7 @@ export class NftCardComponent implements OnInit, OnChanges {
           if(cfg){
             cfg.disabled = change.disabled;
             cfg.withSpinner = change.loading ?? false;
+            cfg.selected = change.disabled ? false : change.selected;
           }
         }
       });
@@ -80,7 +81,7 @@ export class NftCardComponent implements OnInit, OnChanges {
     }
   }
   isAssetModel(model: AssetModel | CatalogueModel): model is AssetModel {
-    return 'tokenId' in model;   // ← la comprobación la escribes tú
+    return 'tokenId' in model;  
   }
   modelAs<T>():T{
     return this.model as T
