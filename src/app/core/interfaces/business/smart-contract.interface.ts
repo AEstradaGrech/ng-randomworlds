@@ -37,19 +37,6 @@ export interface WalletNFT{
     metadataEndpoint: string,
     imageEndpoint: string,
     metadata: CharacterMetadata
-    /*
-    "rarity_label": null,
-    "normalized_metadata": {
-      "name": "Kazimir Koldun",
-      "description": "'The spirits whisper secrets in my ear, and I am the vessel for their wrath.'",
-      "animation_url": null,
-      "external_link": null,
-      "image": "ipfs://QmUhKuo2c32hrwgG6As3B7oWHLxM31a4T9ovpTwF8xiHaU/Kazimir_Koldun.png",
-      "attributes": []
-    },
-    "collection_logo": null,
-    "collection_banner_image": null,
-    */
 }
 export interface AssetModel extends WalletNFT {
     collectionLogoUrl: string,

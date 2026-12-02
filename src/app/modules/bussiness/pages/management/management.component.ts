@@ -65,7 +65,9 @@ export class ManagementComponent extends BaseComponent implements OnInit {
   }
   public onCreateCharacterClick(){
     if(!this.diffusionSettings()) return;
-    this._dialog.open(NewCollectionDialogComponent)
+    this._dialog.open(NewCollectionDialogComponent, {
+          panelClass: ['char-creator-dialog-box']
+        })
       .afterClosed()
       .subscribe((result: NewCollection) => {
         if(!result) return; 
