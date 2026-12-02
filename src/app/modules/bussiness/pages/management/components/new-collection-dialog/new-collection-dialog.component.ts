@@ -1,22 +1,24 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { AfterViewInit, Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef } from '@angular/material/dialog';
 import { DomSanitizer } from '@angular/platform-browser';
-import { switchMap } from 'rxjs';
+import { catchError, EMPTY, finalize, map, Observable, switchMap } from 'rxjs';
 import { appSquaredButton } from 'src/app/core/constants/configs/squared-button';
 import { NewCollection } from 'src/app/core/interfaces/business/prompting.interface';
 import { ImagesService } from 'src/app/modules/bussiness/services/images.service';
 import { BaseComponent } from 'src/app/modules/shared/components/base.component';
 import { SquaredButtonConfig } from 'src/app/modules/shared/components/squared-button/squared-button.model';
 import { ESnackAlertType } from 'src/app/modules/shared/models/common-enums';
+import { GenerateImageRequest, ProviderSettingsDto } from 'src/app/modules/shared/models/images.interfaces';
 
 @Component({
   selector: 'app-new-collection-dialog',
   templateUrl: './new-collection-dialog.component.html',
   styleUrl: './new-collection-dialog.component.scss'
 })
-export class NewCollectionDialogComponent extends BaseComponent implements OnInit {
+export class NewCollectionDialogComponent extends BaseComponent implements OnInit{
+  
   public squaredButtonConfig: SquaredButtonConfig = appSquaredButton;
   public collectionLogo = signal<any>('./assets/images/MetamaskIconBrown.png');
   public isCommentOpen = signal<boolean>(false);
@@ -36,6 +38,9 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
   private _http: HttpClient = inject(HttpClient);
   private _destroyRef: DestroyRef = inject(DestroyRef);
   private _imagesService: ImagesService = inject(ImagesService);
+  private _diffusionSettings = signal<ProviderSettingsDto | null>(null); 
+  private _defaultLogoPrompt!:string;
+  @ViewChild('commentbox') commentbox!: ElementRef<HTMLTextAreaElement>;
 
   public get canSubmit():boolean{
     return this.collectionName.trim() !== '';
@@ -44,9 +49,40 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
   public get canSkipImage() : boolean{
     return this._base64Images.size > 1;
   }
+  public canGenerateLogo = computed<boolean>(() => {
+    return this._diffusionSettings() ? true : false;
+  })
+
   ngOnInit(): void {
     if(this.collectionLogo().startsWith('./assets'))
       this._defaultImageToBase64('assets/images/MetamaskIconBrown.png');
+
+    this._imagesService.getProviderSettings().pipe(
+      switchMap(res => this._getLogoGeneratorPrompt$()
+        .pipe(
+          map(prompt => {
+            this._defaultLogoPrompt = prompt;
+            return res;
+          })
+        )
+      ),
+      takeUntilDestroyed(this._destroyRef)
+    )
+    .subscribe({next:settings => {
+        this._diffusionSettings.set(settings);
+      },
+      error: error => this._notificationsService.push(`An error has occured while retrieving the diffusion service settings: ${error.message}`)
+    })
+  }
+
+  private _getLogoGeneratorPrompt$() : Observable<string>{
+    return this._imagesService.getLogoGenerationPrompt()
+    .pipe(
+      catchError(error => {
+        this._notificationsService.openSnack(ESnackAlertType.WARN, `Unable to load the default logo generator prompt. ${error.message}`)
+        return EMPTY;
+      })
+    )
   }
   public onSubmit(){
     this.collectionName = this.collectionName.trim();
@@ -72,9 +108,50 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
 
   public onImageEditComment(){
     this.isCommentOpen.set(!this.isCommentOpen());
+    if(this.isCommentOpen()){
+      setTimeout(() => {
+        if(this.commentbox.nativeElement.value.trim() === '')
+          this.commentbox.nativeElement.value = this._defaultLogoPrompt;
+      }, 200)
+    }
   }
   public onGenerateLogo(){
-
+    let logoPrompt = this.commentbox.nativeElement.value;
+    logoPrompt = logoPrompt.trim();
+    if(logoPrompt === ''){
+      this._notificationsService.openSnack(ESnackAlertType.WARN, 'No prompt has been provided to generate the logo image');
+      return;
+    }
+    let req: GenerateImageRequest = {
+      name:'chartest',
+      diffuser_name: this._diffusionSettings()?.current_integration_settings.current_model ?? '',
+      tag: '',
+      prompt: logoPrompt,
+      height: 512,
+      width: 512,
+      guidance: 8.5,
+      num_gen: 1,
+      inference_steps: 15,
+      seed: null,
+      db_save: false,
+      file_save: false,
+      cache_diffusion_pipe: true
+    }
+    this.isLoading.set(true);
+    this._imagesService.generate(this._diffusionSettings()?.current_integration_settings.name ?? '', req)
+      .pipe(
+        finalize(() => { this.isLoading.set(false)}),
+        takeUntilDestroyed(this._destroyRef)
+      ).subscribe({
+        next: res => {
+          if(res.length > 0){
+            this._imageIdx++;
+            this._base64Images.set(this._imageIdx, res[0].base64);
+            this.collectionLogo.set(this._sanitizer.bypassSecurityTrustResourceUrl(`data:image/png;base64,${res[0].base64}`));
+          }
+        },
+        error: error =>  this._notificationsService.openSnack(ESnackAlertType.ERROR, `An error has occured while generating the LOGO image >> ${error.message}`)
+    })
   }
   public onSkipImage(isLeft: boolean){
     this._imageIdx = isLeft ? Math.max(0, this._imageIdx - 1) : Math.min(this._imageIdx + 1, this._base64Images.size - 1);

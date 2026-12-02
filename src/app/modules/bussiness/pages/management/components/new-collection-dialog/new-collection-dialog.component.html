@@ -59,7 +59,7 @@
                     [iconName]="'receipt'"
                     [hoverColor]="'var(--ice)'"
                     [borderColor]="'var(--ice)'"
-                    [disabled]="isLoading()"
+                    [disabled]="isLoading() || !canGenerateLogo()"
                     (click)="onImageEditComment()">
                 </app-rounded-button>
                 <app-rounded-button
@@ -67,7 +67,10 @@
                     [iconName]="'refresh'"
                     [hoverColor]="'var(--primary-btn-hover)'"
                     [borderColor]="'var(--primary-btn-border)'"
-                    [withSpinner]="isLoading()">
+                    [disabled]="!canGenerateLogo()"
+                    [disabled]="isLoading()"
+                    [withSpinner]="isLoading()"
+                    (click)="onGenerateLogo()">
                 </app-rounded-button>
             </div>
         </div>

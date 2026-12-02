@@ -11,10 +11,9 @@ import { SystemMessageDto } from '../../shared/models/mgmt-interfaces';
 })
 export class ImagesService {
 
-  // private _baseUrl:string = `${environment.baseUrl}/images`;
-  private _baseUrl:string = 'http://localhost:8080';
-  private _mgmtUrl: string = 'http://localhost:9000/randomworlds/mgmt/sys-messages';
-
+  private _baseUrl:string = environment.diffusionUrl;
+  private _mgmtUrl: string = `${environment.baseUrl}/mgmt/sys-messages`;
+  
   constructor(private _http:HttpClient) { }
 
   generate(integration:string, req: GenerateImageRequest) : Observable<GenerateImageResponse[]>{
@@ -47,6 +46,9 @@ export class ImagesService {
     return this._http.post<CollectionResponse<SystemMessageDto>>(`${this._mgmtUrl}/query`, filter ?? { conditions: [{field:'tag', value:'mood'}]});
   }
 
+  getLogoGenerationPrompt(preset:string = 'random') : Observable<string>{
+    return this._http.get<string>(`${this._mgmtUrl}/generate-logo/prompt/${preset}`);
+  }
   protected _handleError(error:HttpErrorResponse){
     console.log(error.status === 0 ? `Network error: ${error.message}` : `Backend error >> status: ${error.status}`);
     return throwError(() => error.status === 0 ? new Error('Network error, please try again later.') : new Error(`Service unavailable >> status: ${error.status} - ${error.message}`))
