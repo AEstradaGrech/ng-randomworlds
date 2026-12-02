@@ -41,7 +41,7 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
   private _diffusionSettings = signal<ProviderSettingsDto | null>(null); 
   private _defaultLogoPrompt!:string;
   public currentLogoPrompt!:string;
-
+  private readonly base64prefix = 'data:image/png;base64,';
   @ViewChild('commentbox') commentbox!: ElementRef<HTMLTextAreaElement>;
 
   public get canSubmit():boolean{
@@ -64,9 +64,6 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
       this.collectionDescription = this.data.currentCollection.description;
       this.maxMints = this.data.currentCollection.maxMints;
       this.defaultPrice = this.data.currentCollection.price;
-      this._imageIdx = 1;
-      this._base64Images.set(this._imageIdx, this.data.currentCollection.imageB64);
-      this.collectionLogo.set(this._sanitizer.bypassSecurityTrustResourceUrl(`data:image/png;base64,${this.data.currentCollection.imageB64}`));
     }
     this._imagesService.getProviderSettings().pipe(
       switchMap(res => this._getLogoGeneratorPrompt$()
@@ -155,7 +152,7 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
           if(res.length > 0){
             this._imageIdx++;
             this._base64Images.set(this._imageIdx, res[0].base64);
-            this.collectionLogo.set(this._sanitizer.bypassSecurityTrustResourceUrl(`data:image/png;base64,${res[0].base64}`));
+            this.collectionLogo.set(this._sanitizer.bypassSecurityTrustResourceUrl(`${this.base64prefix}${res[0].base64}`));
           }
         },
         error: error =>  this._notificationsService.openSnack(ESnackAlertType.ERROR, `An error has occured while generating the LOGO image >> ${error.message}`)
@@ -164,7 +161,7 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
   public onSkipImage(isLeft: boolean){
     this._imageIdx = isLeft ? Math.max(0, this._imageIdx - 1) : Math.min(this._imageIdx + 1, this._base64Images.size - 1);
     let base64 = this._base64Images.get(this._imageIdx) ?? this._defaultBase64;
-    this.collectionLogo.set(this._sanitizer.bypassSecurityTrustResourceUrl(`data:image/png;base64,${base64}`));
+    this.collectionLogo.set(this._sanitizer.bypassSecurityTrustResourceUrl(`${this.base64prefix}${base64}`));
   }
  private _defaultImageToBase64(path: string): void {
   this._http.get(path, { responseType: 'blob' }).pipe(
@@ -173,7 +170,14 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
   ).subscribe({
     next: dataUrl => {
       this._defaultBase64 = dataUrl;
-      this._base64Images.set(0, dataUrl.replace('data:image/png;base64,',''));
+      this._base64Images.set(0, dataUrl.replace(`${this.base64prefix}`,''));
+      if(this.data && this.data.currentCollection){
+        if(`${this.base64prefix}${this.data.currentCollection.imageB64}` !== this._defaultBase64){
+          this._imageIdx = 1;
+          this._base64Images.set(this._imageIdx, this.data.currentCollection.imageB64);
+          this.collectionLogo.set(this._sanitizer.bypassSecurityTrustResourceUrl(`${this.base64prefix}${this.data.currentCollection.imageB64}`));
+        }
+      }
     },
     error: () => this._notificationsService.openSnack(ESnackAlertType.WARN, 'Could not load the default collection image'),
   });

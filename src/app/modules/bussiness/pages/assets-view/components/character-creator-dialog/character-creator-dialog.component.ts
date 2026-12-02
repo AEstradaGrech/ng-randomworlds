@@ -71,7 +71,7 @@ export class CharacterCreatorDialogComponent extends BaseComponent implements On
   })
 
   public get canGenerateProfile(): boolean{
-    return this.selectedAmbiences.length + this.selectedMoods.length > 0;
+    return this.selectedAmbiences.length > 0 && this.selectedMoods.length > 0;
   }
 
   readonly UNKNOWN_CHAR_IMG: string = 'assets/images/UnknownChar.png';
@@ -211,21 +211,24 @@ private getDefaultCurrencyTitle() : string {
     let wallet = this._web3Service.connectedWallet;
     if(!wallet)
       this._dialogRef.close({success: false, message:'No wallet connected'});
-
-    defer(() => this._web3Service.getCustomCharsCatalogue())
-      .pipe(
-        takeUntilDestroyed(this._destroyRef)
-      ).subscribe({
-        next: cat => {
-          this._charsContractInfo = cat;
-          this._notificationsService.push(`Current Characters contract: ${cat.name}`, 5000, 'bottom');
-          this.selectedCurrency.update(v => 'ETH');
-          this.onContractLoaded.emit(cat.contractAddress);
-        },
-        error: error => {
-          setTimeout(() => this._dialogRef.close({success: false, message:'No Immutable Characters Contract deployed. Cannot mint NFT'}), 1000);
-        }
-      })
+    if(!this.isForManagement){
+      defer(() => this._web3Service.getCustomCharsCatalogue())
+        .pipe(
+          takeUntilDestroyed(this._destroyRef)
+        )
+        .subscribe({
+          next: cat => {
+            this._charsContractInfo = cat;
+            this._notificationsService.push(`Current Characters contract: ${cat.name}`, 5000, 'bottom');
+            this.selectedCurrency.update(v => 'ETH');
+            this.onContractLoaded.emit(cat.contractAddress);
+          },
+          error: error => {
+            setTimeout(() => this._dialogRef.close({success: false, message:'No Immutable Characters Contract deployed. Cannot mint NFT'}), 1000);
+          }
+        })
+    }
+    
     this._currentImageUrl = this.isFemaleChar ? this.FEMALE_CHAR_IMG : this.MALE_CHAR_IMG;
     this._connectedWallet = this.data.connectedWallet;
     if(!this._connectedWallet){
