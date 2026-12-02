@@ -5,7 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { MatTabChangeEvent } from '@angular/material/tabs';
-import { CreateCharacterRequest, MintCharacterRequest, QuestCharacter, RandomWorldsCharacter, SaveDatasetCharacter, TicketDto } from 'src/app/core/interfaces/business/prompting.interface';
+import { CreateCharacterRequest, MintCharacterRequest, QuestCharacter, RandomWorldsCharacter, SaveDatasetCharacter, TicketDto, UnsavedCharacter } from 'src/app/core/interfaces/business/prompting.interface';
 import { ImagesService } from 'src/app/modules/bussiness/services/images.service';
 import { QuestsService } from 'src/app/modules/bussiness/services/quests.service';
 import { BaseComponent } from 'src/app/modules/shared/components/base.component';
@@ -664,11 +664,33 @@ private getDefaultCurrencyTitle() : string {
   public onNewAssetAccepted(){
     console.log('-- ON ASSET SELECTED --');
     if(this.currentProfile() && this.currentImage()){
+      ///////////DEVONLY
+      let newColCache = localStorage.getItem('new-col');
+      const profile = this.currentProfile();
+      let cache: UnsavedCharacter[]  = !newColCache ? [] : JSON.parse(newColCache);
+      if(profile)
+        cache.push({ character: profile, base64: this.currentImage()?.base64 ?? ''});
+      localStorage.setItem('new-col', JSON.stringify(cache));
+      //////////////
       this._dialogRef.close({
         success: true,
         unsavedCharacter: { character: this.currentProfile(), base64: this.currentImage()?.base64},
         message: 'On New Asset selected'
       })
+    }
+    else {
+      ///////////DEVONLY
+      let newColCache = localStorage.getItem('new-col');
+      
+      let cache: UnsavedCharacter[]  = !newColCache ? [] : JSON.parse(newColCache);
+      if(cache.length > 0){
+        this._dialogRef.close({
+        success: true,
+        unsavedCharacter: cache[0],
+        message: 'On New Asset selected'
+      })
+      }
+      
     }
   }
   public onSettingsHidden() {

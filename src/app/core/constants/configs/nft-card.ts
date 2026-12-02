@@ -35,9 +35,17 @@ export const managementNftCardButtons: RoundedButtonConfig[] = [
     {
         id: EAppButtons.VIEW,
         iconName: 'visibility',
-        color: 'var(--teal)',
-        hoverColor: 'var(--ice)',
-        borderColor: 'var(--ice)',
+        color: 'var(--primary-btn-color)',
+        hoverColor: 'var(--fuchsia)',
+        borderColor: 'var(--fuchsia)',
+        withSpinner: false
+    },
+     {
+        id: EAppButtons.SELECT,
+        iconName: 'check',
+        color: 'var(--primary-btn-color)',
+        hoverColor: 'var(--teal)',
+        borderColor: 'var(--teal)',
         withSpinner: false
     },
     {
@@ -46,14 +54,6 @@ export const managementNftCardButtons: RoundedButtonConfig[] = [
         color: 'var(--primary-btn-color)',
         hoverColor: 'var(--danger)',
         borderColor: 'var(--danger)',
-        withSpinner: false
-    },
-    {
-        id: EAppButtons.SELECT,
-        iconName: 'check',
-        color: 'var(--primary-btn-color)',
-        hoverColor: 'var(--teal)',
-        borderColor: 'var(--teal)',
         withSpinner: false
     }
 ]

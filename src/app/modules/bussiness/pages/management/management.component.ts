@@ -7,7 +7,7 @@ import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ImagesService } from '../../services/images.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProviderSettingsDto } from 'src/app/modules/shared/models/images.interfaces';
-import { CharCreatorResult, NewCollection, NewCollectionCharacter } from 'src/app/core/interfaces/business/prompting.interface';
+import { CharCreatorResult, NewCollection, NewCollectionCharacter, UnsavedCharacter } from 'src/app/core/interfaces/business/prompting.interface';
 import { NewCollectionDialogComponent } from './components/new-collection-dialog/new-collection-dialog.component';
 import { CatalogueModel, CharacterMetadata } from 'src/app/core/interfaces/business/smart-contract.interface';
 import { AssetsMappingService } from '../../services/assets-mapping.service';
@@ -128,15 +128,15 @@ export class ManagementComponent extends BaseComponent implements OnInit {
               collectionName: collectionData.name,
               collectionSymbol: collectionData.symbol,
               collectionDescription: collectionData.description,
-              logoUrl: collectionData.imageB64,
-              collectionUrl: collectionData.imageB64,
+              logoUrl: `url(data:image/png;base64,${collectionData.imageB64})`,
+              collectionUrl: `url(data:image/png;base64,${collectionData.imageB64})`,
               maxMints: collectionData.maxMints,
               price: collectionData.price,
               name: charMetadata.name,
               description: charMetadata.description,
               mints:0,
               paymentTokens: [],
-              imageEndpoint: '',
+              imageEndpoint: result.unsavedCharacter?.base64.startsWith('data:image/png;base64,') ? result.unsavedCharacter?.base64 : `data:image/png;base64,${result.unsavedCharacter.base64}`,
               fileName: '',
               fileExtension: '',
               available: true
@@ -158,13 +158,17 @@ export class ManagementComponent extends BaseComponent implements OnInit {
         this.onAssetSelect(asset, false);
         break;
       case EAppButtons.REMOVE:
-        this.newAssets.update(assets => [...assets.filter(a => (a as CatalogueModel).name === asset.name)]);
-        this.selectedAssets.update(assets => [...assets.filter(a => (a as CatalogueModel).name === asset.name)])
+        this.newAssets.update(assets => [...assets.filter(a => (a as CatalogueModel).name !== asset.name)]);
+        this.selectedAssets.update(assets => [...assets.filter(a => (a as CatalogueModel).name !== asset.name)])
         break;
       case EAppButtons.SELECT:
         if(!this.selectedAssets().some(x => x.name === asset.name)){
           this.selectedAssets().push(asset);
           this.onCardBtnChange.emit({buttonId: EAppButtons.SELECT, selected: true, contract: asset.contractAddress, tokenId: `${asset.name}`});
+        }
+        else{
+          this.selectedAssets.update(v => this.selectedAssets().filter(x => x.name !== asset.name));
+          this.onCardBtnChange.emit({buttonId: EAppButtons.SELECT, selected: false, contract: asset.contractAddress, tokenId: `${asset.name}`});
         }
 
         break;

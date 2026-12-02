@@ -26,19 +26,19 @@ export class NftCardComponent implements OnInit, OnChanges {
   @Output() onCardButtonClick: EventEmitter<NftCardClickAction> = new EventEmitter<NftCardClickAction>();
 
   public get modelName():string{
-    return this.model as AssetModel ? 
+    return this.isAssetModel(this.model) ? 
       this.modelAs<AssetModel>().metadata.name : 
       this.modelAs<CatalogueModel>().name;
   }
 
   public get modelDescription():string{
-    return this.model as AssetModel ? 
+    return this.isAssetModel(this.model) ? 
       this.modelAs<AssetModel>().metadata.description : 
       this.modelAs<CatalogueModel>().description;
   }
 
   public get modelImage():string{
-    return this.model as AssetModel ? 
+    return this.isAssetModel(this.model) ? 
       this.modelAs<AssetModel>().imageEndpoint : 
       this.modelAs<CatalogueModel>().imageEndpoint;
   }
@@ -54,7 +54,7 @@ export class NftCardComponent implements OnInit, OnChanges {
     
     if(this.onBtnStateChange){
       this.onBtnStateChange.subscribe(change => {
-        let modelId = this.model as AssetModel ? `${this.modelAs<AssetModel>().tokenId}` : this.modelAs<CatalogueModel>().name;
+        let modelId = this.isAssetModel(this.model) ? `${this.modelAs<AssetModel>().tokenId}` : this.modelAs<CatalogueModel>().name;
         if(change.contract === this.model.contractAddress && change.tokenId === modelId){
           let cfg = this.cardButtons.find(x => x.id === change.buttonId);
           if(cfg){
@@ -67,7 +67,7 @@ export class NftCardComponent implements OnInit, OnChanges {
     }
     if(this.onDisableUnfocused){
       this.onDisableUnfocused.subscribe(change => {
-        let modelId = this.model as AssetModel ? `${this.modelAs<AssetModel>().tokenId}` : this.modelAs<CatalogueModel>().name;
+        let modelId = this.isAssetModel(this.model) ? `${this.modelAs<AssetModel>().tokenId}` : this.modelAs<CatalogueModel>().name;
         if(!(change.contract === this.model.contractAddress && change.tokenId === modelId)){
           if(change.buttonId !== EAppButtons.ALL_BUTTONS){
             let cfg = this.cardButtons.find(x => x.id === change.buttonId);
