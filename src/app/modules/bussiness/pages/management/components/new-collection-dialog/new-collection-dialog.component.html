@@ -40,7 +40,7 @@
                         [iconName]="'keyboard_arrow_left'"
                         [hoverColor]="'var(--fuchsia)'"
                         [borderColor]="'var(--fuchsia)'"
-                        [disabled]="isLoading()"
+                        [disabled]="isLoading() || !canSkip(true)"
                         (click)="$event.stopPropagation();onSkipImage(true)">
                     </app-rounded-button>
                     <app-rounded-button 
@@ -48,7 +48,7 @@
                         [iconName]="'keyboard_arrow_right'"
                         [hoverColor]="'var(--fuchsia)'"
                         [borderColor]="'var(--fuchsia)'"
-                        [disabled]="isLoading()"
+                        [disabled]="isLoading() || !canSkip(false)"
                         (click)="$event.stopPropagation();onSkipImage(false)">
                     </app-rounded-button>
                 </div>

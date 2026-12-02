@@ -105,7 +105,9 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
 
     this._dialogRef.close(newCollection);
   }
-
+  public canSkip(isLeft: boolean) : boolean{
+    return isLeft ? this._imageIdx > 0 : this._imageIdx < this._base64Images.size -1;
+  }
   public onImageEditComment(){
     this.isCommentOpen.set(!this.isCommentOpen());
     if(this.isCommentOpen()){
@@ -165,7 +167,7 @@ export class NewCollectionDialogComponent extends BaseComponent implements OnIni
   ).subscribe({
     next: dataUrl => {
       this._defaultBase64 = dataUrl;
-      this._base64Images.set(0, dataUrl);
+      this._base64Images.set(0, dataUrl.replace('data:image/png;base64,',''));
     },
     error: () => this._notificationsService.openSnack(ESnackAlertType.WARN, 'Could not load the default collection image'),
   });
