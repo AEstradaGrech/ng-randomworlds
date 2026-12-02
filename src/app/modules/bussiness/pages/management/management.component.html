@@ -1,42 +1,46 @@
-<app-shell [visualization]="'row'">
+<app-shell [visualization]="visualization()">
   <ng-container class="upper-buttons-l">
-    <!-- @if(dashboardItems.length > 0){
-        <app-rounded-button
-            matTooltip="Change screen visualization"
-            [matTooltipPosition]="'after'"
-            [id]="'view-type'"
-            [iconName]="'select_all'"
-            [hoverColor]="'var(--primary-btn-hover)'"
-            [borderColor]="'var(--primary-btn-border)'"
-            [disabled]="loading"
-            (onClickEvent)="switchVisualization()">
-        </app-rounded-button>
-    } -->
+        @if(canSwitchVisualization()){
+            <div class="visualization-btn">
+                <app-rounded-button
+                    matTooltip="Change screen visualization"
+                    [matTooltipPosition]="'after'"
+                    [id]="'view-type'"
+                    [iconName]="'select_all'"
+                    [hoverColor]="'var(--ember)'"
+                    [borderColor]="'var(--ember)'"
+                    [disabled]="isLoading()"
+                    (onClickEvent)="switchVisualization()">
+                </app-rounded-button>
+            </div>
+        }
+
         <div class="mgmt-buttons">
-        <app-rounded-button class="mgmt-buttons"
-            matTooltip="Review and manage the deployed app contracts"
-            [matTooltipPosition]="'after'"
-            [id]="'manage'"
-            [iconName]="'dashboard'"
-            [selected]="selectedMode() === 'manage-contracts'"
-            [hoverColor]="'var(--teal)'"
-            [borderColor]="'var(--teal)'"
-            [disabled]="loading()"
-            (onClickEvent)="onModeSelected('manage-contracts')">
-        </app-rounded-button>
+            <app-rounded-button class="mgmt-buttons"
+                matTooltip="Review and manage the deployed app contracts"
+                [matTooltipPosition]="'after'"
+                [id]="'manage'"
+                [iconName]="'dashboard'"
+                [selected]="selectedMode() === 'manage-contracts'"
+                [hoverColor]="'var(--teal)'"
+                [borderColor]="'var(--teal)'"
+                [disabled]="isLoading()"
+                (onClickEvent)="onModeSelected('manage-contracts')">
+            </app-rounded-button>
         </div>
+        
          <div class="mgmt-buttons">
-        <app-rounded-button 
-            matTooltip="Create a assets for a new collection"
-            [matTooltipPosition]="'after'"
-            [id]="'create'"
-            [iconName]="'my_library_add'"
-            [selected]="selectedMode() ==='create-collection'"
-            [hoverColor]="'var(--teal)'"
-            [borderColor]="'var(--teal)'"
-            [disabled]="loading() || !diffusionSettings()"
-            (onClickEvent)="onModeSelected('create-collection')">
-        </app-rounded-button>    
+            <app-rounded-button 
+                matTooltip="Create a assets for a new collection"
+                [matTooltipPosition]="'after'"
+                [id]="'create'"
+                [iconName]="'my_library_add'"
+                [selected]="selectedMode() ==='create-collection'"
+                [hoverColor]="'var(--teal)'"
+                [borderColor]="'var(--teal)'"
+                [disabled]="isLoading() || !diffusionSettings()"
+                (onClickEvent)="onModeSelected('create-collection')">
+            </app-rounded-button>    
         </div>
         
     @if(selectedMode() === 'create-collection' && diffusionSettings()){
@@ -48,7 +52,7 @@
                 [iconName]="'android'"
                 [hoverColor]="'var(--fuchsia)'"
                 [borderColor]="'var(--fuchsia)'"
-                [disabled]="loading()"
+                [disabled]="isLoading()"
                 (onClickEvent)="onCreateCharacterClick()">
             </app-rounded-button>
         </div>
@@ -62,7 +66,7 @@
                     [iconName]="'edit'"
                     [hoverColor]="'var(--ice)'"
                     [borderColor]="'var(--ice)'"
-                    [disabled]="loading()"
+                    [disabled]="isLoading()"
                     (click)="onCollectionEdit()">
                 </app-rounded-button>
             </div>
@@ -75,7 +79,7 @@
                 [iconName]="'done_all'"
                 [hoverColor]="'var(--danger)'"
                 [borderColor]="'var(--danger)'"
-                [disabled]="loading() || !canSaveCollection()"
+                [disabled]="isLoading() || !canSaveCollection()"
                 (onClickEvent)="onCreateCharacterClick()">
             </app-rounded-button>
         </div>
@@ -91,7 +95,7 @@
             <app-nft-card 
                 [model]="asset" 
                 [cardButtons]="nftCardButtonsConfig"
-                [disabled]="loading()"
+                [disabled]="isLoading()"
                 [onBtnStateChange]="onCardBtnChange"
                 (onCardButtonClick)="onCardButtonClicked($event)"
                 >
@@ -101,7 +105,7 @@
                         [iconName]="'edit'"
                         [hoverColor]="'var(--ice)'"
                         [borderColor]="'var(--ice)'"
-                        [disabled]="loading()">
+                        [disabled]="isLoading()">
                     </app-rounded-button>
                 </ng-container>
             </app-nft-card>

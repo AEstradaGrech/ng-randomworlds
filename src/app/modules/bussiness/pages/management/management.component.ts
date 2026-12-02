@@ -25,13 +25,19 @@ export class ManagementComponent extends BaseComponent implements OnInit {
 
   public nftCardButtonsConfig = managementNftCardButtons;
   public selectedMode = signal<string>('manage-contracts');
-  public loading = signal<boolean>(false);
+  public visualization = signal<string>('vertical');
+  public isLoading = signal<boolean>(false);
   public newCollectionData = signal<NewCollection | null>(null);
   public newAssets = signal<CatalogueModel[]>([]);
   public selectedAssets = signal<CatalogueModel[]>([]);
   public onCardBtnChange: EventEmitter<AssetCardButtonState> = new EventEmitter<AssetCardButtonState>();
   public canSaveCollection = computed(() => {
     return this.newAssets().length > 0; // && this.newCollectionData() && allAssetsValid (this.newAssets.all(a => a.attributes.find(x => x.price > 0) && a.attributes.find(x => x.rarity !== 'UNSET')))
+  })
+  public canSwitchVisualization = computed<boolean>(() => {
+    if(this.selectedMode() === 'create-collection') return this.newAssets().length > 4;
+
+    return false;
   })
   private _smartContractsService: SmartContractsService = inject(SmartContractsService);
   private _imagesService: ImagesService = inject(ImagesService);
@@ -55,7 +61,9 @@ export class ManagementComponent extends BaseComponent implements OnInit {
       error: error => this._notificationsService.openSnack(ESnackAlertType.WARN, `Unable to load image diffusion service. Create collections not available. Error: ${error.message}`)
     })
   }
-
+  public switchVisualization(){
+    this.visualization() === 'horizontal' ? this.visualization.set('vertical') : this.visualization.set('horizontal');
+  }
   public onModeSelected(mode:string){
     this.selectedMode.set(mode);
   }
