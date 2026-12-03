@@ -141,7 +141,10 @@
   background-color: var(--teal);
 }
 
-
+.danger{
+    color: var(--danger);
+  }
+  
 @container (max-width: 720px) {
   .char-head {
     flex-wrap: wrap;

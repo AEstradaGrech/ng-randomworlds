@@ -26,13 +26,14 @@ export class CharDetailDialogComponent implements OnInit{
   public metadata!:CharacterMetadata;
   public ambiences: string = "";
   public moods: string = "";
-  
+  public isCharCreate: boolean = false;
   public get tokenRarity(): string{
     return this.metadata ? this.metadata.attributes.find(x => x['trait_type'].toLowerCase() === 'rarity').value : '';
   } 
 
   ngOnInit(): void {
     console.log('-- on char detail dialog init --');
+    this.isCharCreate = this.data.isCharCreate;
     this.metadata = this.data.model.metadata;
     if(this.metadata){
       this.ambiences = this.metadata.profile.ambiences.join(', ');

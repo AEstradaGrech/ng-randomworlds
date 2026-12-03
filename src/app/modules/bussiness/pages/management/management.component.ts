@@ -81,6 +81,9 @@ export class ManagementComponent extends BaseComponent implements OnInit {
       .afterClosed()
       .subscribe((result: NewCollection) => {
         if(!result) return; 
+        if(this.newCollectionData()?.imageB64 !== result.imageB64){
+          this.newAssets().forEach(a => a.logoUrl = `url(data:image/png;base64,${result.imageB64})`)
+        }
         this.newCollectionData.set(result);
       })
   }
@@ -140,8 +143,9 @@ export class ManagementComponent extends BaseComponent implements OnInit {
               collectionUrl: `url(data:image/png;base64,${collectionData.imageB64})`,
               maxMints: collectionData.maxMints,
               price: collectionData.price,
-              name: charMetadata.name,
+              name: `${charMetadata.name}-${this.newAssets().length}`, // dev only
               description: charMetadata.description,
+              metadata: charMetadata,
               mints:0,
               paymentTokens: [],
               imageEndpoint: result.unsavedCharacter?.base64.startsWith('data:image/png;base64,') ? result.unsavedCharacter?.base64 : `data:image/png;base64,${result.unsavedCharacter.base64}`,
@@ -173,6 +177,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
         if(!this.selectedAssets().some(x => x.name === asset.name)){
           this.selectedAssets().push(asset);
           this.onCardBtnChange.emit({buttonId: EAppButtons.SELECT, selected: true, contract: asset.contractAddress, tokenId: `${asset.name}`});
+          // if !isValid = _notify
         }
         else{
           this.selectedAssets.update(v => this.selectedAssets().filter(x => x.name !== asset.name));
@@ -184,7 +189,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
   }
   public onAssetSelect(model:CatalogueModel, isEdit: boolean){
       let cfg = new MatDialogConfig();
-      cfg.data = isEdit ? {model:model} :{model:model, showContractData:true}
+      cfg.data = isEdit ? {model:model} :{model:model, showContractData:true, isCharCreate: true}
       Object.assign(cfg, CHAR_DETAIL_DIALOG_SIZE);
       if(isEdit){
         this._dialog.open(AssetEditorDialogComponent, cfg)

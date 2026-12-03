@@ -13,8 +13,8 @@
     </div>
 
     <div *ngIf="data.showContractData" class="head-block head-contract">
-      <p>Rarity: {{ tokenRarity }}</p>
-      <p>Price: {{ data.model.price }} ETH</p>
+      <p><span [ngClass]="{'danger': isCharCreate && tokenRarity === 'UNSET'}">Rarity: {{ tokenRarity }}</span></p>
+      <p><span [ngClass]="{'danger': isCharCreate && data.model.price === 0}">Price: {{ data.model.price }} ETH </span></p>
       <p *ngIf="data.model.mints">Mints: {{ data.model.mints | nanToNum }} of {{ data.model.maxMints }}</p>
     </div>
   </header>
