@@ -105,7 +105,8 @@
                         [iconName]="'edit'"
                         [hoverColor]="'var(--ice)'"
                         [borderColor]="'var(--ice)'"
-                        [disabled]="isLoading()">
+                        [disabled]="isLoading()"
+                        (onClickEvent)="onCardButtonClicked({name:'edit-asset', asset: asset})">
                     </app-rounded-button>
                 </ng-container>
             </app-nft-card>

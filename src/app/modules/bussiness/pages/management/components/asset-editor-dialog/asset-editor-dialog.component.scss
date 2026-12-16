@@ -1,0 +1,119 @@
+:host{
+  display: flex;
+  flex-direction: column;
+  
+  height: 77vh;
+  overflow: hidden;            /* nothing should ever spill past the dialog */
+}
+
+.header-titles{
+  flex: 0 0 auto;              /* natural height, never grows/shrinks */
+  padding: 5px 0px 10px 0px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: var(--primary-btn-hover);
+  h2{
+    font-size:large;
+    margin: 7px;
+    color: var(--fuchsia);
+  }
+  h3{
+    font-style: italic;
+    font-size: medium;
+    margin: 7px;
+  }
+}
+
+.editor-dialog-content{
+  flex: 1 1 auto;
+  min-height: 0;              /* KEY: allow this flex child to shrink below content size */
+  display: flex;
+  min-width: 100%;
+  overflow: hidden;
+  padding: 0px 5px 0px 5px;
+  margin: 5px 0px 5px 0px;
+}
+mat-dialog-actions{
+  flex: 0 0 auto;             
+}
+.dragdrop-container {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+.char-editor-container{
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;             
+}
+
+.image-container{
+  flex: 0 0 auto;            
+  min-height: 0;             
+  margin: 15px;
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.char-image{
+  flex: 1 1 auto;
+  min-height: 0;            
+  width: auto;               
+  max-width: 100%;
+  object-fit: contain;       
+  border-radius: 15px;
+}
+
+.image-container > div{
+  flex: 0 0 auto;
+  margin-top: 8px;
+}
+
+.inputs-container{
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 15px 5px 0px 5px;
+  overflow-y: auto;
+}
+
+.first-traits-row{
+  display: flex;
+  width: 100%;
+}
+.second-traits-row{
+  display: flex;
+  width: 100%;
+}
+.third-traits-row{
+  display: flex;
+}
+
+.text-area{
+  width: 100%;
+  height: 100%;
+  margin: 7px 0px 0px 0px;
+  font-size:16px;
+  background-color:rgb(161 161 161 / 12%);
+}
+
+
+.displayed-panel{
+  height: 100%;
+  margin: 5px 5px 5px 5px;
+  overflow-y:auto;
+}
+.form-row{
+  margin: 7px 3px 7px 0px;
+}
