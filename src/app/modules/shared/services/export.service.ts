@@ -40,7 +40,7 @@ export class ExportService {
     private _addFolderFiles(folderModel: ZipFolder, parentFolder: JSZip, isRoot: boolean = false){
       let zipFolder = isRoot ? parentFolder : parentFolder.folder(folderModel.name());
       if(zipFolder){
-        const folder = zipFolder;
+        let folder = zipFolder;
         folderModel.items().forEach(file => this._addZipFolderFile(folder, file.isBase64, file.name, file.data, file.fileExtension));
         folderModel.subfolders().forEach(subfolder => this._addFolderFiles(subfolder, folder));
       }
@@ -52,7 +52,8 @@ export class ExportService {
             zip.file(`${name}.${fileExtension}`, data);
         break;
         case(true):
-        zip.file(name, data, {base64: true});
+        console.log('--adding image--', name);
+          zip.file(name, data, {base64: true});
         break;
       }
 

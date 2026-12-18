@@ -152,7 +152,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
       .addFile('characters', JSON.stringify(zipData.profiles), 'json');
     const modelsFolder: ZipFolder = zipModel.addFolder(new ZipFolder('models'));
     for(let i = 0; i< zipData.items.length; i ++){
-      modelsFolder.addImage(zipData.items[i].name, zipData.images[i]);
+      modelsFolder.addImage(zipData.items[i].imgName, zipData.images[i]);
     }
     this._exportService.saveAsZipObservable(zipModel).pipe(
       takeUntilDestroyed(this._destroyRef)

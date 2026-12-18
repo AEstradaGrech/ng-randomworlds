@@ -26,7 +26,7 @@ export class ZipFolder {
             this._name.set(name);
     }
     public addItem(item: ExportItem): ZipFolder{
-         this._validateInput('name', item.name);
+        this._validateInput('name', item.name);
         this._validateInput('data', item.data);
         this._items.update(v => [...this.items(), item]);
         return this;
@@ -71,8 +71,12 @@ export class ZipFolder {
         this.clearItems();
         this.clearSubfolders();
     }
+    // for chaining
+    public continueWith(folder: ZipFolder) : ZipFolder{
+        return folder;
+    }
 
-    fileItemFor(name:string, data:string, extension:string) : ExportItem{
+    public fileItemFor(name:string, data:string, extension:string) : ExportItem{
         return {
             name: name,
             data: data,
@@ -81,7 +85,7 @@ export class ZipFolder {
         }
     }
 
-    imageItemFor(name:string, data:string, extension:string | undefined = undefined) : ExportItem{
+    public imageItemFor(name:string, data:string, extension:string | undefined = undefined) : ExportItem{
         return {
             name: name,
             data: data,
@@ -93,6 +97,10 @@ export class ZipFolder {
     private _validateInput(propName: string, value:string){
         if(!value || value.trim() === '')
             throw new Error(`Invalid folder configuration parameter ${propName}`);
+        value = value.trim();
+
+        if(propName === 'extension' && value.startsWith('.'))
+            value = value.replace('.', '');
     }
 }
 
