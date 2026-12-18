@@ -25,7 +25,7 @@ import { ExportService } from 'src/app/modules/shared/services/export.service';
   styleUrl: './management.component.scss'
 })
 export class ManagementComponent extends BaseComponent implements OnInit {
-
+  private readonly _base64Prefix = 'data:image/png;base64,';
   public nftCardButtonsConfig = managementNftCardButtons;
   public selectedMode = signal<string>('manage-contracts');
   public visualization = signal<string>('vertical');
@@ -95,7 +95,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
       .subscribe((result: NewCollection) => {
         if(!result) return; 
         if(this.newCollectionData()?.imageB64 !== result.imageB64){
-          this.newAssets().forEach(a => a.logoUrl = `url(data:image/png;base64,${result.imageB64})`)
+          this.newAssets().forEach(a => a.logoUrl = `url(${this._base64Prefix}${result.imageB64})`)
         }
         this.newCollectionData.set(result);
       })
@@ -109,7 +109,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
     if(!collectionData) return;
     const assets = this.selectedAssets();
     const items: CollectionExportItem[] = [{
-      name: collectionData.name,
+      name: collectionData.symbol ? `${collectionData.name}-${collectionData.symbol}` : collectionData.name,
       description: collectionData.description,
       rarity: 'UNSET',
       price: collectionData.price,
@@ -134,7 +134,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
             price: asset.price,
             rarity: rarity.value
           })
-          zipModel.images.push(asset.imageEndpoint.replace('data:image/png;base64,',''));
+          zipModel.images.push(asset.imageEndpoint.replace(this._base64Prefix,''));
           zipModel.profiles.push(profile)
         }
       }
@@ -215,8 +215,8 @@ export class ManagementComponent extends BaseComponent implements OnInit {
               collectionName: collectionData.name,
               collectionSymbol: collectionData.symbol,
               collectionDescription: collectionData.description,
-              logoUrl: `url(data:image/png;base64,${collectionData.imageB64})`,
-              collectionUrl: `url(data:image/png;base64,${collectionData.imageB64})`,
+              logoUrl: `url(${this._base64Prefix}${collectionData.imageB64})`,
+              collectionUrl: `url(${this._base64Prefix}${collectionData.imageB64})`,
               maxMints: collectionData.maxMints,
               price: collectionData.price,
               name: `${charMetadata.name}-${this.newAssets().length}`, // dev only
@@ -224,7 +224,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
               metadata: charMetadata,
               mints:0,
               paymentTokens: [],
-              imageEndpoint: result.unsavedCharacter?.base64.startsWith('data:image/png;base64,') ? result.unsavedCharacter?.base64 : `data:image/png;base64,${result.unsavedCharacter.base64}`,
+              imageEndpoint: result.unsavedCharacter?.base64.startsWith(this._base64Prefix) ? result.unsavedCharacter?.base64 : `${this._base64Prefix}${result.unsavedCharacter.base64}`,
               fileName: '',
               fileExtension: '',
               available: true

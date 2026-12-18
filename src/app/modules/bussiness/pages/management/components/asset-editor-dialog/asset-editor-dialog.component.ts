@@ -245,12 +245,13 @@ export class AssetEditorDialogComponent extends BaseComponent implements OnInit,
     const profile = this.currentProfile();
     if(profile){  
       this.characterPrompts.set(profile, [profile.iconicMoment]);
+      let currentRarity = this._asset.metadata.attributes.find(att => att.trait_type === 'rarity')
       this.form = this._formBuilder.group({
         name: new FormControl(this._asset.name, [Validators.required, Validators.maxLength(40), Validators.minLength(1)]),
         age: new FormControl(profile.age,[Validators.required, Validators.maxLength(40), Validators.minLength(1)]),
         price: new FormControl(this._asset.price,[Validators.required, Validators.min(0.0)]),
         maxMints: new FormControl(1,[Validators.required, Validators.min(1)]),
-        rarity: new FormControl('UNSET',[Validators.required, Validators.maxLength(10), raritySet()]),
+        rarity: new FormControl( currentRarity.value ?? 'UNSET',[Validators.required, Validators.maxLength(10), raritySet()]),
       });
       this.form.get('rarity')!.markAsTouched({ onlySelf: true });
       this.form.get('rarity')!.markAsDirty({ onlySelf: true });
