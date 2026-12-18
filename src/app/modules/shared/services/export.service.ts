@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { catchError, defer, map, Observable, switchMap } from 'rxjs';
+import { ZipFolder } from '../models/export-service.models';
 @Injectable({
   providedIn: 'root'
 })
@@ -29,5 +30,31 @@ export class ExportService {
           }
         })
       )
+    }
+
+    public saveAsZipObservable(root: ZipFolder){
+      const zip = new JSZip();
+      this._addFolderFiles(root, zip, true);
+      return this.saveZipObservable(zip, root.name());
+    }
+    private _addFolderFiles(folderModel: ZipFolder, parentFolder: JSZip, isRoot: boolean = false){
+      let zipFolder = isRoot ? parentFolder : parentFolder.folder(folderModel.name());
+      if(zipFolder){
+        const folder = zipFolder;
+        folderModel.items().forEach(file => this._addZipFolderFile(folder, file.isBase64, file.name, file.data, file.fileExtension));
+        folderModel.subfolders().forEach(subfolder => this._addFolderFiles(subfolder, folder));
+      }
+    }
+    private _addZipFolderFile(zip: JSZip, isBase64: boolean, name:string, data:string, fileExtension: string | undefined) {
+      switch(isBase64){
+        case(false):
+          if(fileExtension)
+            zip.file(`${name}.${fileExtension}`, data);
+        break;
+        case(true):
+        zip.file(name, data, {base64: true});
+        break;
+      }
+
     }
 }

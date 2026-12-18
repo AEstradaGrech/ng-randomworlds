@@ -18,6 +18,7 @@ import { managementNftCardButtons } from 'src/app/core/constants/configs/nft-car
 import { CollectionExportItem, CollectionExportZip } from '../../models/management.interfaces';
 import JSZip from 'jszip';
 import { ExportService } from 'src/app/modules/shared/services/export.service';
+import { ZipFolder } from 'src/app/modules/shared/models/export-service.models';
 
 @Component({
   selector: 'app-management',
@@ -145,15 +146,15 @@ export class ManagementComponent extends BaseComponent implements OnInit {
     const zipData = this._getExportZipData();
     if(!zipData) return;
     if(zipData.items.length !== zipData.images.length) return;
-    let zip = new JSZip();
-    zip.file('collection_data.json', JSON.stringify(zipData.items));
-    zip.file('characters.json', JSON.stringify(zipData.profiles));
-    let images = zip.folder('models');
-    if(!images)return;
+    const zipModel = new ZipFolder(zipData.items[0].name.replaceAll(' ', '_'));
+    zipModel
+      .addFile('collection_data', JSON.stringify(zipData.items), 'json')
+      .addFile('characters', JSON.stringify(zipData.profiles), 'json');
+    const modelsFolder: ZipFolder = zipModel.addFolder(new ZipFolder('models'));
     for(let i = 0; i< zipData.items.length; i ++){
-      images.file(zipData.items[i].imgName, zipData.images[i],{base64: true});
+      modelsFolder.addImage(zipData.items[i].name, zipData.images[i]);
     }
-    this._exportService.saveZipObservable(zip, zipData.items[0].name.replaceAll(' ', '_')).pipe(
+    this._exportService.saveAsZipObservable(zipModel).pipe(
       takeUntilDestroyed(this._destroyRef)
     ).subscribe({
       next: res => {
