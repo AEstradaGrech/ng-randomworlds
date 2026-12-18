@@ -23,7 +23,7 @@
             (click)="$event.stopPropagation();onSkipImage('left')">
           </app-rounded-button>
 
-            <app-rounded-button
+          <app-rounded-button
             [id]="'select'"
             [iconName]="'check'"
             [size]="'35px'"
@@ -60,7 +60,6 @@
                 Character Traits
               </mat-panel-description>
               <app-rounded-button
-                style="margin-right:13px"
                 matTooltip="Generate Image from the currently displayed Image Prompt"
                 [matTooltipPosition]="'above'" 
                 [id]="'generate_image'"
@@ -73,6 +72,7 @@
                 (click)="$event.stopPropagation();onGenerateImageClick()">
               </app-rounded-button>
               <app-rounded-button
+              style="margin-right:13px"
                 matTooltip="Enhance Image prompt from the currently displayed Profile"
                 [matTooltipPosition]="'above'" 
                 [id]="'generate_image'"
@@ -84,15 +84,39 @@
                 [withSpinner]="isLoading && isEnhancing"
                 (click)="$event.stopPropagation();onEnhanceImagePromptClick()">
               </app-rounded-button>
+              <app-rounded-button
+                style="margin-right:10px"
+                [id]="'undo'"
+                [iconName]="'undo'"
+                [size]="'35px'"
+                [hoverColor]="'var(--danger)'"
+                [borderColor]="'var(--danger)'"
+                [disabled]="isLoading || isUnedited"
+                (click)="$event.stopPropagation();undoChanges()">
+              </app-rounded-button>
             </mat-expansion-panel-header>
             <form [formGroup]="form">
-              <div class="form-row first-traits-row">
+              <div class="form-row first-traits-row jc-center">
+                <mat-form-field class="form-control">
+                  <label>Price</label>
+                  <input matInput type="number" step="0.001" min="0" formControlName="price">
+                </mat-form-field>
+                <mat-form-field class="form-control"
+                [ngClass]="{'invalid-rarity': isRarityUnset}">
+                  <label>Rarity</label>
+                  <input matInput type="text" formControlName="rarity" [matAutocomplete]="auto">
+                  <mat-autocomplete (optionSelected)="onRaritySelected($event)" #auto="matAutocomplete">
+                    @for (option of rarities; track option) {
+                      <mat-option [id]="option" [value]="option">{{option}}</mat-option>
+                    }
+                  </mat-autocomplete>
+                </mat-form-field>
+              </div>
+              <div class="form-row second-traits-row jc-center">
                 <mat-form-field class="form-control">
                   <label>Name</label>
                   <input matInput type="text" formControlName="name">
                 </mat-form-field>
-              </div>
-              <div class="form-row second-traits-row">
                 <mat-form-field class="form-control">
                   <label>Age</label>
                   <input matInput type="text" formControlName="age">

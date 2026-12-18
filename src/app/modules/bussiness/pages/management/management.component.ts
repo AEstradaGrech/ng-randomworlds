@@ -7,7 +7,7 @@ import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ImagesService } from '../../services/images.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProviderSettingsDto } from 'src/app/modules/shared/models/images.interfaces';
-import { CharCreatorResult, NewCollection, NewCollectionCharacter, UnsavedCharacter } from 'src/app/core/interfaces/business/prompting.interface';
+import { CharCreatorResult, NewCollection } from 'src/app/core/interfaces/business/prompting.interface';
 import { NewCollectionDialogComponent } from './components/new-collection-dialog/new-collection-dialog.component';
 import { CatalogueModel, CharacterMetadata } from 'src/app/core/interfaces/business/smart-contract.interface';
 import { AssetsMappingService } from '../../services/assets-mapping.service';
@@ -32,7 +32,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
   public selectedAssets = signal<CatalogueModel[]>([]);
   public onCardBtnChange: EventEmitter<AssetCardButtonState> = new EventEmitter<AssetCardButtonState>();
   public canSaveCollection = computed(() => {
-    return this.newAssets().length > 0; // && this.newCollectionData() && allAssetsValid (this.newAssets.all(a => a.attributes.find(x => x.price > 0) && a.attributes.find(x => x.rarity !== 'UNSET')))
+    return this.selectedAssets().length > 0; // && this.newCollectionData() && allAssetsValid (this.newAssets.all(a => a.attributes.find(x => x.price > 0) && a.attributes.find(x => x.rarity !== 'UNSET')))
   })
   public canSwitchVisualization = computed<boolean>(() => {
     if(this.selectedMode() === 'create-collection') return this.newAssets().length > 4;
@@ -193,6 +193,15 @@ export class ManagementComponent extends BaseComponent implements OnInit {
       Object.assign(cfg, CHAR_DETAIL_DIALOG_SIZE);
       if(isEdit){
         this._dialog.open(AssetEditorDialogComponent, cfg)
+          .afterClosed()
+          .subscribe((result: CharCreatorResult) => {
+            if(!result) return;
+            if(result.success){
+              this._notificationsService.push(result.message);
+              //update nft card models
+            }
+            else this._notificationsService.openSnack(ESnackAlertType.ERROR, result.message);
+          })
       }
       else this._dialog.open(CharDetailDialogComponent, cfg)
     }

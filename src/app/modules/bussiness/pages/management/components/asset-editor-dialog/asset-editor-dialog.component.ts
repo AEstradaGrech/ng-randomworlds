@@ -1,5 +1,5 @@
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -9,9 +9,11 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { finalize } from 'rxjs';
 import { RandomWorldsCharacter } from 'src/app/core/interfaces/business/prompting.interface';
 import { CatalogueModel, CharacterProfile } from 'src/app/core/interfaces/business/smart-contract.interface';
+import { ECharRarity } from 'src/app/modules/bussiness/models/enums';
 import { AssetsMappingService } from 'src/app/modules/bussiness/services/assets-mapping.service';
 import { ImagesService } from 'src/app/modules/bussiness/services/images.service';
 import { QuestsService } from 'src/app/modules/bussiness/services/quests.service';
+import { raritySet } from 'src/app/modules/bussiness/validators/char-rarity-set.validator';
 import { BaseComponent } from 'src/app/modules/shared/components/base.component';
 import { ESnackAlertType } from 'src/app/modules/shared/models/common-enums';
 import { GenerateImageRequest, GenerateImageResponse, ProviderSettingsDto } from 'src/app/modules/shared/models/images.interfaces';
@@ -21,13 +23,20 @@ import { GenerateImageRequest, GenerateImageResponse, ProviderSettingsDto } from
   templateUrl: './asset-editor-dialog.component.html',
   styleUrl: './asset-editor-dialog.component.scss'
 })
-export class AssetEditorDialogComponent extends BaseComponent implements OnInit {
+export class AssetEditorDialogComponent extends BaseComponent implements OnInit, AfterViewInit {
+  ngAfterViewInit(): void {
+    // if(this.form){
+    //   this.form.controls["rarity"].setValue('UNSET');
+    //   this.form.get('rarity')!.markAsTouched({ onlySelf: true });
+    //   this.form.get('rarity')!.markAsDirty({ onlySelf: true });
+    // }
+  }
   data = inject(MAT_DIALOG_DATA);
   @ViewChild('displaybox') displaybox!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('imagepromptbox') imagepromptbox!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('charsPaginator') charsPaginator!: MatPaginator;
   @ViewChild('imagepromptPaginator') imagepromptPaginator!: MatPaginator;
-
+  rarities: string[] = [...Object.keys(ECharRarity)]
   isLoading: boolean = false;
   isEnhancing: boolean = false;
   isGeneratingImage: boolean = false;
@@ -54,7 +63,12 @@ export class AssetEditorDialogComponent extends BaseComponent implements OnInit 
   public get charImageUrl(): string{
     return this._currentImageUrl;
   }
-
+  public get isUnedited(): boolean{
+    return this.form.pristine && this.availableAmbiences.length === 0 && this.availableMoods.length === 0;
+  }
+  public get isRarityUnset() : boolean{
+    return this.form && this.form.controls["rarity"].value === 'UNSET' ? true : false;
+  }
   imageUrl = computed(() => {
       console.log('-on image computed --');
       let currentImg: GenerateImageResponse | null = this.currentImage();
@@ -65,8 +79,6 @@ export class AssetEditorDialogComponent extends BaseComponent implements OnInit 
       }
       else {
         return this._currentImageUrl;
-        // return originalImage
-        //return this.isFemaleChar ? this.FEMALE_CHAR_IMG : this.MALE_CHAR_IMG;
       }
     });
 
@@ -90,30 +102,7 @@ export class AssetEditorDialogComponent extends BaseComponent implements OnInit 
       });
     }
     this._asset = model;
-    if(!this._asset.metadata?.profile) return;
-    this.currentProfile.set(this._mapper.profileToRandomWorldsCharacter(this._asset.metadata.profile));
-    
-    this._currentImageUrl = model.imageEndpoint;
-    const profile = this.currentProfile();
-    if(profile){  
-      this.characterPrompts.set(profile, [profile.iconicMoment]);
-      this.form = this._formBuilder.group({
-        name: new FormControl(model.name, [Validators.required, Validators.maxLength(40), Validators.minLength(1)]),
-        age: new FormControl(profile.age,[Validators.required, Validators.maxLength(40), Validators.minLength(1)]),
-        price: new FormControl(model.price,[Validators.required, Validators.min(0.0)]),
-        maxMints: new FormControl(1,[Validators.required, Validators.min(1)]),
-        rarity: new FormControl('UNSET',[Validators.required, Validators.maxLength(10)]),
-      });
-      this.selectedAmbiences = profile.ambiences ?? [];
-      this.selectedMoods = profile.moods ?? [];
-      this._renderCurrentProfile();
-    }
-    else{
-      this._dialogRef.close({
-        success: false,
-        message: 'An error has occured while mapping the character profile'
-      });
-    }
+    this.undoChanges();
   }
   onShowSettings(){
     this.showSettings = true;
@@ -121,6 +110,7 @@ export class AssetEditorDialogComponent extends BaseComponent implements OnInit 
   onHideSettings(){
     this.showSettings = false;
   }
+
   public onSkipImage(dir:string){
     let profile:RandomWorldsCharacter | null = this.currentProfile();
     let currentImage: GenerateImageResponse | null = this.currentImage();
@@ -236,7 +226,48 @@ export class AssetEditorDialogComponent extends BaseComponent implements OnInit 
   public onNewAssetAccepted(){
     console.log('-- ON ASSET EDITED --');
     this.showSettings = false;
-    if(this.currentProfile() && this.charImageUrl){
+    setTimeout(() => {
+      this._submitEditedProfile();
+    }, 1000);
+    
+  }
+  public onSettingsHidden() {
+    this._renderCurrentProfile();
+  }
+  public onRaritySelected(rarity:MatAutocompleteSelectedEvent){
+    this.form.controls["rarity"].setValue(rarity.option.value);
+  }
+  public undoChanges(){
+    if(!this._asset.metadata?.profile) return;
+    this.currentProfile.set(this._mapper.profileToRandomWorldsCharacter(this._asset.metadata.profile));
+    
+    this._currentImageUrl = this._asset.imageEndpoint;
+    const profile = this.currentProfile();
+    if(profile){  
+      this.characterPrompts.set(profile, [profile.iconicMoment]);
+      this.form = this._formBuilder.group({
+        name: new FormControl(this._asset.name, [Validators.required, Validators.maxLength(40), Validators.minLength(1)]),
+        age: new FormControl(profile.age,[Validators.required, Validators.maxLength(40), Validators.minLength(1)]),
+        price: new FormControl(this._asset.price,[Validators.required, Validators.min(0.0)]),
+        maxMints: new FormControl(1,[Validators.required, Validators.min(1)]),
+        rarity: new FormControl('UNSET',[Validators.required, Validators.maxLength(10), raritySet()]),
+      });
+      this.form.get('rarity')!.markAsTouched({ onlySelf: true });
+      this.form.get('rarity')!.markAsDirty({ onlySelf: true });
+      this.selectedAmbiences = profile.ambiences ?? [];
+      this.selectedMoods = profile.moods ?? [];
+      this._renderCurrentProfile();
+    }
+    else{
+      this._dialogRef.close({
+        success: false,
+        message: 'An error has occured while mapping the character profile'
+      });
+    }
+  }
+  private _submitEditedProfile(){
+    const profile = this.currentProfile();
+    if(profile && this.charImageUrl){
       if(this.selectedAmbiences.length === 0){
          this._notificationsService.openSnack(ESnackAlertType.WARN, 'No Selected Ambiences present');
          this.showSettings = true;
@@ -250,18 +281,14 @@ export class AssetEditorDialogComponent extends BaseComponent implements OnInit 
 
       this._asset.name = this.form.controls['name'].value;
       this._asset.price = this.form.controls['price'].value;
+      this._asset.maxMints = this.form.controls['maxMints'].value;
       if(this._asset.metadata){
         this._asset.metadata.name = this._asset.name;
-        this._asset.metadata.profile.name = this._asset.name;
-        this._asset.metadata.profile.age = this.form.controls['age'].value;
         this._asset.imageEndpoint = this.charImageUrl;
         this._asset.metadata.image = this.charImageUrl;
-        this._asset.metadata.attributes = [...this._asset.metadata.attributes.filter(a => a.trait_type === 'rarity'), this._mapper.rawTrait('rarity', this.form.controls['rarity'].value)];
-        this._asset.metadata.profile.moods = this.selectedMoods;
-        this._asset.metadata.profile.ambiences = this.selectedMoods;
-        // profileFromText(this._asset.metadata.profile)
+        this._asset.metadata.attributes = [...this._asset.metadata.attributes.filter(a => a.trait_type !== 'rarity'), this._mapper.rawTrait('rarity', this.form.controls['rarity'].value)];
+        this._asset.metadata.profile = this._mapper.randomWorldsToCharacterProfile(this._submittedProfile(profile));
       }
-      // update asset data
       this._dialogRef.close({
         success: true,
         asset: this._asset,
@@ -269,17 +296,16 @@ export class AssetEditorDialogComponent extends BaseComponent implements OnInit 
       })
     }
   }
-  public onSettingsHidden() {
-    this._renderCurrentProfile();
-  }
   private _renderCurrentProfile(){
     let profile = this.currentProfile();
     if(profile){
       this.imagePrompts.set(this.characterPrompts.get(profile) ?? []);
-      this.imagepromptPaginator.firstPage();
-      this.imagepromptbox.nativeElement.value = this.imagePrompts()[0];
-      this.displaybox.nativeElement.value = this._renderCharacterProfile(profile);
-      this.charsPaginator.pageIndex = 0;
+      if(this.imagepromptPaginator)
+        this.imagepromptPaginator.firstPage();
+      if(this.imagepromptbox)
+        this.imagepromptbox.nativeElement.value = this.imagePrompts()[0];
+      if(this.displaybox)
+        this.displaybox.nativeElement.value = this._renderCharacterProfile(profile);
     } 
   }
   private _renderCharacterProfile(profile: RandomWorldsCharacter | null){
@@ -295,6 +321,41 @@ export class AssetEditorDialogComponent extends BaseComponent implements OnInit 
       }
     })
     return text.trim()
+  }
+
+  private _submittedProfile(profile: RandomWorldsCharacter): RandomWorldsCharacter{
+    profile.name = this.form.controls["name"].value.trim();
+    profile.age = this.form.controls["age"].value.trim();
+    profile.ambiences = this.selectedAmbiences;
+    profile.moods = this.selectedMoods;
+    let splits = this.displaybox.nativeElement.value.split('>');
+    let exclusions: string[] = ['ICONIC MOMENT', 'MOODS', 'AMBIENCES', 'NAME', 'AGE'];
+    splits.forEach(prop => {
+      if(!exclusions.includes(prop)){
+        let propSplit = prop.split(':');
+        this._updateProfileValue(propSplit[0], propSplit[1], profile);
+      }
+    })
+    return profile;
+  }
+
+  private _updateProfileValue(key: string, value:string, profile:RandomWorldsCharacter){
+    switch(key){
+      case('APPEREANCE'):
+        profile.appereance = value;
+      break;
+      case('BACKGROUND'):
+        profile.background = value;
+      break;  
+      case('MOTIVATIONS'):
+        profile.motivations = value;
+      break;
+      case('COMMENT'):
+        profile.comment = value;
+      break;
+      case('PERSONALITY'):
+        profile.personality = value;
+    }
   }
 
 }
