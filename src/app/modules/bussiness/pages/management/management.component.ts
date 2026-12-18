@@ -32,7 +32,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
   public selectedAssets = signal<CatalogueModel[]>([]);
   public onCardBtnChange: EventEmitter<AssetCardButtonState> = new EventEmitter<AssetCardButtonState>();
   public canSaveCollection = computed(() => {
-    return this.selectedAssets().length > 0; // && this.newCollectionData() && allAssetsValid (this.newAssets.all(a => a.attributes.find(x => x.price > 0) && a.attributes.find(x => x.rarity !== 'UNSET')))
+    return this.selectedAssets().length > 0 && this.selectedAssets().filter(asset => !this.canSaveAsset(asset)).length === 0;
   })
   public canSwitchVisualization = computed<boolean>(() => {
     if(this.selectedMode() === 'create-collection') return this.newAssets().length > 4;
@@ -61,6 +61,15 @@ export class ManagementComponent extends BaseComponent implements OnInit {
       error: error => this._notificationsService.openSnack(ESnackAlertType.WARN, `Unable to load image diffusion service. Create collections not available. Error: ${error.message}`)
     })
   }
+
+  public canSaveAsset(asset: CatalogueModel) : boolean{
+    if(!asset.metadata) return false;
+    const rarityAtt = asset.metadata.attributes.find(att => att["trait_type"] === 'rarity');
+    if(!rarityAtt) return false;
+
+    return rarityAtt["value"] && rarityAtt["value"].toUpperCase() !== 'UNSET';
+  }
+
   public switchVisualization(){
     this.visualization() === 'horizontal' ? this.visualization.set('vertical') : this.visualization.set('horizontal');
   }
@@ -164,7 +173,9 @@ export class ManagementComponent extends BaseComponent implements OnInit {
     let asset: CatalogueModel = event.asset as CatalogueModel;
     switch(event.name){
       case EAppButtons.EDIT_ASSET:
-        this.onAssetSelect(asset, true);
+        if(this.selectedAssets().some(x => x.name === asset.name))
+          this.onCardButtonClicked({name: 'select', asset: asset});
+        this.onAssetSelect(asset, true);      
         break;
       case EAppButtons.VIEW:
         this.onAssetSelect(asset, false);
@@ -175,9 +186,8 @@ export class ManagementComponent extends BaseComponent implements OnInit {
         break;
       case EAppButtons.SELECT:
         if(!this.selectedAssets().some(x => x.name === asset.name)){
-          this.selectedAssets().push(asset);
+          this.selectedAssets.update(v => [...this.selectedAssets().filter(a => a.name !== asset.name), asset]);
           this.onCardBtnChange.emit({buttonId: EAppButtons.SELECT, selected: true, contract: asset.contractAddress, tokenId: `${asset.name}`});
-          // if !isValid = _notify
         }
         else{
           this.selectedAssets.update(v => this.selectedAssets().filter(x => x.name !== asset.name));
@@ -197,8 +207,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
           .subscribe((result: CharCreatorResult) => {
             if(!result) return;
             if(result.success){
-              this._notificationsService.push(result.message);
-              //update nft card models
+              this._notificationsService.push(result.message);  
             }
             else this._notificationsService.openSnack(ESnackAlertType.ERROR, result.message);
           })
