@@ -15,6 +15,9 @@ import { CHAR_DETAIL_DIALOG_SIZE, CharDetailDialogComponent } from '../char-deta
 import { AssetCardButtonState, NftCardClickAction } from 'src/app/modules/shared/models/common-interfaces';
 import { AssetEditorDialogComponent } from './components/asset-editor-dialog/asset-editor-dialog.component';
 import { managementNftCardButtons } from 'src/app/core/constants/configs/nft-card';
+import { CollectionExportItem, CollectionExportZip } from '../../models/management.interfaces';
+import JSZip from 'jszip';
+import { ExportService } from 'src/app/modules/shared/services/export.service';
 
 @Component({
   selector: 'app-management',
@@ -42,6 +45,7 @@ export class ManagementComponent extends BaseComponent implements OnInit {
   private _smartContractsService: SmartContractsService = inject(SmartContractsService);
   private _imagesService: ImagesService = inject(ImagesService);
   private _mapper: AssetsMappingService = inject(AssetsMappingService);
+  private _exportService: ExportService = inject(ExportService);
   private _dialog = inject(MatDialog);
   private _destroyRef = inject(DestroyRef);
 
@@ -95,6 +99,69 @@ export class ManagementComponent extends BaseComponent implements OnInit {
         }
         this.newCollectionData.set(result);
       })
+  }
+
+  private _nameToImageName(name:string): string {
+    return `${name.replaceAll(' ', '_')}.png`;
+  }
+  private _getExportZipData(){
+    const collectionData = this.newCollectionData();
+    if(!collectionData) return;
+    const assets = this.selectedAssets();
+    const items: CollectionExportItem[] = [{
+      name: collectionData.name,
+      description: collectionData.description,
+      rarity: 'UNSET',
+      price: collectionData.price,
+      imgName: this._nameToImageName(collectionData.name),
+      maxMints: collectionData.maxMints
+    }];
+    const zipModel: CollectionExportZip = {
+      items: items,
+      images: [collectionData.imageB64],
+      profiles: []
+    }
+    assets.forEach(asset => {
+      if(asset.metadata && asset.metadata.profile){
+        let rarity = asset.metadata.attributes.find(x => x.trait_type === 'rarity')
+        if(rarity){
+          let profile = asset.metadata?.profile;
+          items.push({
+            name: profile.name,
+            description: profile.comment,
+            maxMints: asset.maxMints,
+            imgName: this._nameToImageName(profile.name),
+            price: asset.price,
+            rarity: rarity.value
+          })
+          zipModel.images.push(asset.imageEndpoint.replace('data:image/png;base64,',''));
+          zipModel.profiles.push(profile)
+        }
+      }
+    });
+    return zipModel;
+  }
+  public onCreateCollectionClick(){
+    const zipData = this._getExportZipData();
+    if(!zipData) return;
+    if(zipData.items.length !== zipData.images.length) return;
+    let zip = new JSZip();
+    zip.file('collection_data.json', JSON.stringify(zipData.items));
+    zip.file('characters.json', JSON.stringify(zipData.profiles));
+    let images = zip.folder('models');
+    if(!images)return;
+    for(let i = 0; i< zipData.items.length; i ++){
+      images.file(zipData.items[i].imgName, zipData.images[i],{base64: true});
+    }
+    this._exportService.saveZipObservable(zip, zipData.items[0].name.replaceAll(' ', '_')).pipe(
+      takeUntilDestroyed(this._destroyRef)
+    ).subscribe({
+      next: res => {
+        if(res) 
+          this._notificationsService.push('Zip downloaded!')
+      },
+      error: error => this._notificationsService.openSnack(ESnackAlertType.ERROR, error.message) 
+    });
   }
   public onCreateCharacterClick(){
     if(!this.diffusionSettings()) return;
